@@ -103,9 +103,24 @@ export function renderHeader(active, meta, listState) {
     <a class="brand dh" href="index.html"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></i>취약점 찾아보기</a>
     <nav class="nav" aria-label="주 메뉴">${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     <p class="upd">${meta ? `<span><b>${fmtDateTime(meta.updatedAt)}</b> 갱신</span>${bad}` : '&nbsp;'}</p>
-    <button type="button" class="design-switch" title="대시보드 디자인으로 보기">
-      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1"/><path d="M8 3v14M8 9h10"/></svg>디자인 변경
-    </button></div>`;
+    <div class="tools"><button type="button" class="design-switch" title="대시보드 디자인으로 보기">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1"/><path d="M8 3v14M8 9h10"/></svg><span>디자인 변경</span>
+    </button><button type="button" class="theme-switch"></button></div></div>`;
+  // 밝은 화면 ↔ 어두운 화면. 버튼에는 '누르면 바뀔 쪽'을 그린다(밝을 때 달, 어두울 때 해).
+  const themeBtn = $('.theme-switch', el);
+  const paintTheme = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const label = dark ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기';
+    themeBtn.title = label;
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.innerHTML = dark
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg>';
+  };
+  paintTheme();
+  themeBtn.onclick = () => window.cveTheme?.toggle();
+  document.removeEventListener('themechange', renderHeader.repaint);
+  document.addEventListener('themechange', (renderHeader.repaint = paintTheme));
   // 목록 필터는 화면을 연 뒤에도 바뀌므로 클릭할 때 주소를 읽는다.
   $('.design-switch', el).onclick = () => {
     const target = new URL('dashboard.html', location.href);
