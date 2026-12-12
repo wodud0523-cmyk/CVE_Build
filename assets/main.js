@@ -56,8 +56,8 @@ const scrollTo = (el) => el?.scrollIntoView({ block: 'start', behavior: calm() ?
 
 function refresh() {
   // 카드와 목록을 통째로 다시 그리므로, 누른 버튼이 무엇이었는지 기억했다가 같은 버튼에 초점을 돌려준다.
-  const active = document.activeElement?.closest?.('#watch [data-act], #feed [data-act], #radar [data-act]');
-  const was = active && { box: active.closest('#watch, #feed, #radar').id, ...active.dataset };
+  const active = document.activeElement?.closest?.('#watch [data-act], .feed [data-act], #radar [data-act]');
+  const was = active && { box: active.closest('#watch, .feed, #radar').id, ...active.dataset };
   renderWatch();
   renderRadar();
   renderFeed();
@@ -86,7 +86,7 @@ function onClick(e) {
   const { act: name, tier, type } = act.dataset;
   if (name === 'jump') {
     // 등급 칸: 목록의 그 등급 자리로 간다. 조건에 걸려 그 등급이 안 보이면 목록 맨 위로.
-    const target = $(`#feed [data-sec="${tier}"]`) || $('#feed .feed-head h2');
+    const target = $(`.feed [data-sec="${tier}"]`) || $('#feed .feed-head h2');
     scrollTo(target);
     target.focus({ preventScroll: true });
     return;
@@ -198,7 +198,7 @@ function renderRadar() {
     const x = e.clientX - box.left, y = e.clientY - box.top;
     tip.style.left = `${Math.max(0, Math.min(x + 14, box.width - tip.offsetWidth - 8))}px`;
     tip.style.top = `${y + 16 + tip.offsetHeight > box.height ? y - tip.offsetHeight - 10 : y + 16}px`;
-    document.querySelector(`#feed [data-id="${r.id}"]`)?.classList.add('hl');
+    document.querySelector(`.feed [data-id="${r.id}"]`)?.classList.add('hl');
   };
   el.onpointerleave = () => (tip.style.display = 'none');
 }
@@ -233,25 +233,28 @@ function renderFeed() {
   // 긴급: 기한이 가까운 순. 기한이 없는 건은 뒤로.
   const urgent = list.filter((r) => r.tier === 1).sort((a, b) => (daysLeft(a) ?? 9999) - (daysLeft(b) ?? 9999));
   const first = urgent.length ? block(1, urgent) : `<div class="empty">${filtered() ? '고른 조건에 맞는 긴급 건이 없습니다.' : '지금 조치할 긴급 건이 없습니다.'}</div>`;
-  const rest = [2, 3, 4]
-    .map((t) => {
-      const rows = list.filter((r) => r.tier === t);
-      if (!rows.length) return '';
-      return `<h3 class="sec" data-sec="${t}" tabindex="-1"><i style="background:${COLOR[t]}"></i><span>${TIER[t].label}</span> <small>${rows.length}건 · ${TIER[t].hint}</small></h3>${block(t, rows)}`;
-    })
-    .join('');
+  // 높음은 레이더 아래(왼쪽 단)에, 주의·보통은 긴급 아래(오른쪽 단)에 둔다.
+  const section = (t) => {
+    const rows = list.filter((r) => r.tier === t);
+    if (!rows.length) return '';
+    return `<h3 class="sec" data-sec="${t}" tabindex="-1"><i style="background:${COLOR[t]}"></i><span>${TIER[t].label}</span> <small>${rows.length}건 · ${TIER[t].hint}</small></h3>${block(t, rows)}`;
+  };
 
   $('#feed').innerHTML = `
     <div class="feed-head"><h2 data-sec="1" tabindex="-1">지금 조치할 것<small>긴급 ${urgent.length}건 · 기한 가까운 순${filtered() ? ` · 고른 조건 ${list.length}건 / 전체 ${items.length}건` : ''}</small></h2>
       <button class="btn${filtered() ? '' : ' on'}" data-act="all" aria-pressed="${!filtered()}">전체</button>
       <button class="btn${state.watchOnly ? ' on' : ''}" data-act="watch" aria-pressed="${state.watchOnly}">★ 관심 유형만</button></div>
-    ${list.length ? first + rest : '<div class="empty">조건에 맞는 취약점이 없습니다.</div>'}`;
+    ${list.length ? first : '<div class="empty">조건에 맞는 취약점이 없습니다.</div>'}`;
+  $('#high').innerHTML = section(2);
+  $('#rest').innerHTML = section(3) + section(4);
 
-  $('#feed').onpointerover = (e) => {
-    const id = e.target.closest('[data-id]')?.dataset.id;
-    document.querySelectorAll('.dot.hl').forEach((node) => node.classList.remove('hl'));
-    if (id) document.querySelector(`.dot[data-id="${id}"]`)?.classList.add('hl');
-  };
+  for (const box of document.querySelectorAll('.feed')) {
+    box.onpointerover = (e) => {
+      const id = e.target.closest('[data-id]')?.dataset.id;
+      document.querySelectorAll('.dot.hl').forEach((node) => node.classList.remove('hl'));
+      if (id) document.querySelector(`.dot[data-id="${id}"]`)?.classList.add('hl');
+    };
+  }
 }
 
 // ---------- KISA 공지 ----------

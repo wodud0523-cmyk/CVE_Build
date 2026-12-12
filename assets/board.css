@@ -1,5 +1,5 @@
 /* 상황판 화면. 바탕(글꼴·색·머리글·상세 창)은 base.css에 있다.
-   폭은 다른 화면과 같은 1160. 위에서부터 위협 수준 띠 → 등급별 건수 → (레이더 | 목록) → KISA 공지. */
+   폭은 다른 화면과 같은 1160. 위에서부터 위협 수준 띠 → 등급별 건수 → (레이더·높음 | 긴급·주의) → KISA 공지. */
 :root { --t1-ink: var(--danger-ink); --t2-ink: var(--ink); --t3-ink: var(--ink-2); --t4-ink: var(--ink-2); --zone: #fee2e2; }
 body { font-size: 16px; }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 24px 32px 48px; }
@@ -28,10 +28,11 @@ button.stat:hover { background: var(--muted); }
 .stat.t1 { border-left-color: var(--t1); } .stat.t1 b, .stat.t1 span { color: var(--danger-ink); } .stat.t3 { border-left-color: var(--t3); } .stat.t4 { border-left-color: var(--t4); }
 .stat.zero b { color: var(--ink-2); }
 
-/* 레이더 | 목록 */
+/* 왼쪽 단: 레이더, 그 아래 높음 | 오른쪽 단: 긴급(지금 조치할 것), 그 아래 주의·보통 */
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 28px; align-items: start; margin-top: 24px; }
 .cols > * { min-width: 0; }
-@media (min-height: 820px) { .side { position: sticky; top: 16px; } }
+.col-l, .col-r { display: flex; flex-direction: column; gap: 22px; }
+.feed:empty { display: none; } .feed > .sec:first-child { margin-top: 0; }
 
 /* 레이더 */
 .radar { position: relative; }
@@ -93,9 +94,10 @@ button.stat:hover { background: var(--muted); }
 .notice a { display: inline-block; font-weight: 700; padding: 2px 0; } .notice a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; } .links .btn { color: var(--accent); white-space: normal; text-align: left; padding: 8px 16px; }
 
-/* 한 줄로 쌓기: 등급별 건수 → 목록 → 레이더·공격 방식 → KISA 공지 */
+/* 한 줄로 쌓기: 등급별 건수 → 긴급 → 높음 → 주의 → 레이더·공격 방식 → KISA 공지 */
 @media (max-width: 1080px) {
-  .cols { grid-template-columns: minmax(0, 1fr); gap: 20px; } .side { position: static; order: 2; }
+  .cols { display: flex; flex-direction: column; align-items: stretch; gap: 20px; } .col-l, .col-r { display: contents; }
+  #feed { order: 1; } #high { order: 2; } #rest { order: 3; } .rc { order: 4; }
   #threat .in { grid-template-columns: auto auto minmax(0, 1fr); } #threat .why { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
