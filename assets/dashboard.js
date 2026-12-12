@@ -144,7 +144,7 @@ let view = 'home',
   result = [],
   revision = 0;
 // 첫 화면(주요 취약점)은 레이더가 기본이고, 거기서 마지막으로 고른 보기(목록/레이더)를 이 브라우저에 기억한다.
-// 건수가 많은 나머지 메뉴는 늘 목록으로 열고, 거기서 바꾼 것은 기억하지 않는다.
+// 레이더는 첫 화면에만 둔다. 나머지 메뉴(전체 취약점·관심 유형·미평가·저장한 항목)는 목록만 보여 주고 목록/레이더 전환 단추도 숨긴다.
 const MODE_KEY = 'cve-dash-mode';
 const startMode = () => {
   if (view !== 'home') return 'list';
@@ -371,7 +371,9 @@ async function render() {
   $('.top [data-act=trend]').hidden = view !== 'home';
   $('h1').textContent = view === 'home' ? '오늘의 보안 현황' : names[view];
   $('#caption').textContent = view === 'home' ? '주요 취약점' : view === 'kisa' ? '보안공지 목록' : '취약점 목록';
-  $('.tabs').hidden = $('.filterbox').hidden = notice;
+  $('.filterbox').hidden = notice;
+  $('.tabs').hidden = !main; // 목록/레이더 전환은 첫 화면에만
+  if (!main) mode = 'list';
   $('#query').placeholder = notice ? '공지 제목, CVE 번호 검색' : 'CVE 번호, 제품명 검색';
   $$('.tabs button').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === mode);
@@ -437,7 +439,7 @@ async function render() {
     out.innerHTML = `<div class="empty">${view === 'saved' && !saved.size ? '목록에서 북마크를 눌러 취약점을 저장하세요.' : '조건에 맞는 항목이 없습니다.'}<br><button class="btn" data-act="reset">조건 초기화</button></div>`;
     return;
   }
-  if (!notice && mode === 'radar') {
+  if (main && mode === 'radar') {
     radar(out, result);
     return;
   }
