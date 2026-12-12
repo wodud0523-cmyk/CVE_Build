@@ -38,11 +38,16 @@ export const textWidth = (str, size, bold) =>
 export const WIDE = { rmax: 300, pad: 150, vpad: 92, font: 25, group: true, dot: 1, minShare: 0.062 };
 export const COMPACT = { rmax: 236, pad: 116, vpad: 106, font: 30, group: false, dot: 0.85, minShare: 0.066 };
 
+// 점이 이보다 많으면 하나하나 자리를 비교하지 않고 규칙적인 무늬로 뿌린다(수천 건도 바로 그려진다).
+const MANY = 400;
+
 // 레이더 한 장의 배치를 계산한다. 고리 = 등급(중심이 긴급), 칸 = 분류.
-export function layoutRadar(items, { rmax, pad, vpad, font, group, dot, minShare } = WIDE) {
+// rings: 고리 수. 4면 긴급~보통, 5면 맨 바깥에 미평가 고리를 하나 더 둔다.
+export function layoutRadar(items, { rmax, pad, vpad, font, group, dot, minShare, rings = 4 } = WIDE) {
   const W = (rmax + pad) * 2, H = (rmax + vpad) * 2, cx = W / 2, cy = H / 2;
-  const R = [0, 0.28, 0.587, 0.833, 1].map((k) => k * rmax);
-  const SIZE = { 1: 10 * dot, 2: 6.5 * dot, 3: 5.5 * dot, 4: 5 * dot };
+  const R = (rings === 5 ? [0, 0.22, 0.42, 0.6, 0.78, 1] : [0, 0.28, 0.587, 0.833, 1]).map((k) => k * rmax);
+  const TIERS = R.slice(1).map((_, i) => i + 1);
+  const SIZE = { 1: 10 * dot, 2: 6.5 * dot, 3: 5.5 * dot, 4: 5 * dot, 5: 4.5 * dot };
   const last = CATS.length - 1;
   const share = CATS.map(() => 0);
   const cat = new Map();
@@ -50,7 +55,8 @@ export function layoutRadar(items, { rmax, pad, vpad, font, group, dot, minShare
 
   // 칸 너비: 건수의 제곱근에 비례하되, 이름표가 자기 칸 정면에 겹치지 않고 들어갈 만큼은 키운다. 남는 만큼을 기타가 쓴다.
   const f2 = font * 0.88, lineGap = font * 1.15, GAP = font * 0.7, LH = font * 2.35;
-  const second = CATS.map((c, i) => (!group || c.group === c.name ? `${share[i]}건` : `${c.group} · ${share[i]}건`));
+  const num = (v) => v.toLocaleString('ko-KR');
+  const second = CATS.map((c, i) => (!group || c.group === c.name ? `${num(share[i])}건` : `${c.group} · ${num(share[i])}건`));
   const lw = CATS.map((c, i) => Math.max(textWidth(c.name, font, true), textWidth(second[i], f2)));
   const raw = share.map((n) => Math.sqrt(n + 1)), rs = raw.reduce((a, b) => a + b, 0);
   const base = raw.map((w) => w / rs);
@@ -77,20 +83,38 @@ export function layoutRadar(items, { rmax, pad, vpad, font, group, dot, minShare
 
   // 점: 같은 칸·같은 고리 안에서 서로 최대한 떨어지게, 고리 이름표 자리는 피해서 놓는다.
   const placed = [];
-  const dots = items.map((r) => {
+  const many = items.length > MANY, total = new Map(), seen = new Map();
+  if (many) for (const r of items) { const k = cat.get(r.id) * 8 + r.tier; total.set(k, (total.get(k) || 0) + 1); }
+  // 많을 때 점 크기: 고리마다 가장 빽빽한 칸에서도 점이 서로 붙지 않을 만큼으로 줄인다.
+  const fit = {};
+  for (const [k, cnt] of total) {
+    const t = k % 8, si = (k - t) / 8, lo = R[t - 1] + SIZE[t] + 7 * dot, hi = R[t] - SIZE[t] - 6 * dot;
+    const room = Math.sqrt(((hi * hi - lo * lo) / 2) * span[si] * 0.92 / cnt);
+    fit[t] = Math.min(fit[t] ?? SIZE[t], Math.max(0.36 * room, 1));
+  }
+  // 많을 때는 번호순으로 놓아, 정렬이나 검색을 바꿔도 같은 CVE가 되도록 같은 자리에 오게 한다.
+  const dots = (many ? [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) : items).map((r) => {
     const si = cat.get(r.id), rand = hashRand(r.id);
     const lo = R[r.tier - 1] + (r.tier === 1 ? 18 * dot : SIZE[r.tier] + 7 * dot), hi = R[r.tier] - SIZE[r.tier] - 6 * dot;
+    if (many) {
+      // 해바라기 씨 무늬: 각도는 황금비로 돌리고, 반지름은 넓이가 고르게 나뉘도록 잡는다.
+      const k = si * 8 + r.tier, j = seen.get(k) || 0;
+      seen.set(k, j + 1);
+      const a = start[si] + (0.04 + 0.92 * ((0.5 + j * 0.61803399) % 1)) * span[si];
+      const rr = Math.sqrt(lo * lo + (hi * hi - lo * lo) * ((j + 0.5) / total.get(k)));
+      return { r, x: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a), size: fit[r.tier], cat: si };
+    }
     let best = null;
     for (let k = 0; k < 60; k++) {
       const a = start[si] + (0.08 + rand() * 0.84) * span[si], rr = lo + (hi - lo) * Math.sqrt(rand());
       const x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
       let d = Infinity;
       for (const p of placed) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
-      if (Math.abs(x - cx) < font * 2.2 && y < cy && [1, 2, 3, 4].some((t) => Math.abs(y - (cy - R[t] + font * 0.7)) < font * 0.8)) d -= 1000;
+      if (Math.abs(x - cx) < font * 2.2 && y < cy && TIERS.some((t) => Math.abs(y - (cy - R[t] + font * 0.7)) < font * 0.8)) d -= 1000;
       if (!best || d > best.d) best = { x, y, d };
     }
     placed.push(best);
-    return { r, x: best.x, y: best.y, size: SIZE[r.tier] };
+    return { r, x: best.x, y: best.y, size: SIZE[r.tier], cat: si };
   });
 
   // 이름표: 상자의 한가운데를 그 칸의 중심선 위에 두고, 원에 닿지 않을 때까지만 그 선을 따라 바깥으로 민다.
@@ -127,8 +151,8 @@ export function layoutRadar(items, { rmax, pad, vpad, font, group, dot, minShare
 }
 
 // 표로 보기용: 분류 × 등급 건수
-export function countTable(items) {
-  const rows = CATS.map((c) => ({ name: c.name, group: c.group, t: [0, 0, 0, 0], n: 0 }));
+export function countTable(items, rings = 4) {
+  const rows = CATS.map((c) => ({ name: c.name, group: c.group, t: Array(rings).fill(0), n: 0 }));
   for (const r of items) { const row = rows[catOf(r)]; row.t[r.tier - 1]++; row.n++; }
   return rows;
 }

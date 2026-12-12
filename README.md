@@ -19,12 +19,12 @@
 | 전체 목록 › 관심 유형 | `list.html?view=watch` | 관심 유형에 해당하는 취약점 |
 | 전체 목록 › 미평가 | `list.html?view=unscored` | 아직 점수가 없는 취약점 |
 | 일일 리포트 | `report.html?date=YYYY-MM-DD` | 하루치 일일 브리핑 (인쇄·PDF 저장 가능) |
-| 대시보드 | `dashboard.html` | 위협 수준, CVE 추이, 등급 분포, 목록과 레이더 전환 |
+| 대시보드 | `dashboard.html` | 위협 수준, CVE 추이, 등급 분포, 목록과 레이더 전환(레이더는 상황판과 같은 분류, 옆에 분류별 건수 표) |
 | 대시보드 보고서 | `dashboard.html?view=report&date=YYYY-MM-DD` | 날짜별 일일 브리핑 및 인쇄 |
 
 목록의 조건과 보고서 날짜는 주소에 담기므로, 주소를 복사해 보내면 받는 사람도 같은 화면을 봅니다.
 
-상황판 레이더의 방향은 회사가 아니라 정해 둔 분류입니다: OS · 웹서버(Apache, Nginx, Tomcat) · DB · 네트워크(Cisco, Broadcom) · 서버 하드웨어 · 기타. 분류를 바꾸려면 `assets/radar.js` 맨 위의 `CATS` 목록만 고치면 됩니다.
+상황판과 대시보드 레이더의 방향은 회사가 아니라 정해 둔 분류입니다: OS · 웹서버(Apache, Nginx, Tomcat) · DB · 네트워크(Cisco, Broadcom) · 서버 하드웨어 · 기타. 분류를 바꾸려면 `assets/radar.js` 맨 위의 `CATS` 목록만 고치면 됩니다.
 
 ## 기준
 

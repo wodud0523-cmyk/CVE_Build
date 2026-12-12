@@ -15,6 +15,7 @@ import {
   productOf as product,
   scoreText as score,
 } from './common.js';
+import { layoutRadar, countTable, WIDE, COMPACT } from './radar.js';
 
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const params = new URLSearchParams(location.search);
@@ -414,7 +415,7 @@ async function render() {
     return;
   }
   if (!notice && mode === 'radar') {
-    out.innerHTML = radar(result);
+    radar(out, result);
     return;
   }
   out.innerHTML =
@@ -431,35 +432,125 @@ async function render() {
       (i) => `<button class="${page === i ? 'active' : ''}" data-page="${i}">${i}</button>`,
     )}<button data-page="${page + 1}" aria-label="다음" ${page === n ? 'disabled' : ''}>${icon('next')}</button></div></div>`;
 }
-function radar(rows) {
-  const v = (r) => r.kev?.vp?.[0] || r.pr?.[0]?.[0] || '기타',
-    stats = new Map();
-  rows.forEach((r) => stats.set(v(r), (stats.get(v(r)) || 0) + 1));
-  let labels = [...stats.keys()]
-    .filter((s) => s !== '기타')
-    .sort((a, b) => stats.get(b) - stats.get(a))
-    .slice(0, 6);
-  if (stats.size > labels.length) labels.push('기타');
-  const tau = 2 * Math.PI,
-    span = tau / labels.length,
-    points = rows.map((r) => ({ r, k: labels.includes(v(r)) ? v(r) : '기타' }));
-  let dots = '',
-    axis = '',
-    radius = rows.length > 500 ? 1.85 : rows.length > 180 ? 3 : 5;
-  labels.forEach((k, i) => {
-    let a = i * span - Math.PI / 2,
-      b = a + span / 2;
-    axis += `<line x2="${240 * Math.cos(a)}" y2="${240 * Math.sin(a)}" style="stroke:var(--ring)"/><text x="${275 * Math.cos(b)}" y="${275 * Math.sin(b) + 4}" text-anchor="middle" style="fill:var(--axis)" font-size="14">${safe(k.slice(0, 14))}</text>`;
-    for (let t = 1; t <= 5; t++) {
-      let sub = points.filter((p) => p.k === k && p.r.tier === t);
-      sub.forEach(({ r }, j) => {
-        let angle = a + span * (0.05 + 0.9 * ((0.5 + j * 0.61803399) % 1)),
-          rr = (t - 1) * 48 + 8 + (32 * (j + 0.5)) / sub.length;
-        dots += `<circle data-id="${r.id}" tabindex="0" role="button" aria-label="${r.id}" cx="${Math.cos(angle) * rr}" cy="${Math.sin(angle) * rr}" r="${radius}" fill="${colors[t]}"><title>${r.id} · ${tiers[t]} · ${safe(title(r))}</title></circle>`;
-      });
-    }
+// 레이더: 고리 = 등급(중심이 긴급), 방향 = 분류(OS·웹서버·DB·네트워크·하드웨어·기타).
+// 분류와 자리 계산은 상황판과 같은 radar.js를 쓴다. 오른쪽 표는 같은 내용을 숫자로 보여 준다.
+let radarShape = '';
+const radarFit = (out) => {
+  const split = out.clientWidth >= 980;
+  return { split, compact: (split ? out.clientWidth - 440 : out.clientWidth - 32) < 520 };
+};
+function radar(out, rows) {
+  const { split, compact } = radarFit(out);
+  radarShape = split + '/' + compact;
+  const rings = rows.some((r) => r.tier === 5) ? 5 : 4,
+    list = Array.from({ length: rings }, (_, i) => i + 1),
+    many = rows.length > 400,
+    scale = rows.length <= 150 ? 1 : many ? (rows.length <= 1500 ? 0.5 : 0.34) : 0.8,
+    base = compact ? COMPACT : WIDE;
+  const L = layoutRadar(rows, { ...base, dot: base.dot * scale, rings });
+  const { cx, cy, R, font } = L,
+    n = (v) => v.toFixed(1),
+    pt = (rr, a) => n(cx + rr * Math.cos(a)) + ' ' + n(cy + rr * Math.sin(a)),
+    edge = R[rings],
+    band = edge + 10,
+    arc = (rr, a0, a1) => `A ${rr} ${rr} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(rr, a1)}`;
+  const table = countTable(rows, rings),
+    sum = list.map((t) => table.reduce((a, row) => a + row.t[t - 1], 0));
+  const ring = items(
+    [...list].reverse(),
+    (t) =>
+      `<circle cx="${cx}" cy="${cy}" r="${n(R[t])}" fill="${colors[t]}" fill-opacity="${t === 1 ? 0.16 : 0.05}" style="stroke:${t === 1 ? colors[1] : 'var(--ring)'}" stroke-width="${t === 1 ? 1.5 : 1.2}"/>`,
+  );
+  const wedges = items(
+    L.start,
+    (a, i) => `<path class="rd-wedge" data-cat="${i}" d="M ${cx} ${cy} L ${pt(edge, a)} ${arc(edge, a, a + L.span[i])} Z"/>`,
+  );
+  const lines = items(L.edges, (e) => {
+    const from = pt(R[1], e.a).split(' '),
+      to = pt(edge + (e.major ? 16 : 0), e.a).split(' ');
+    return `<line x1="${from[0]}" y1="${from[1]}" x2="${to[0]}" y2="${to[1]}" style="stroke:var(--ring)" stroke-width="${e.major ? 1.6 : 1.2}"${e.major ? '' : ' stroke-dasharray="3 6"'}/>`;
   });
-  return `<div id="radar"><svg viewBox="-350 -298 700 596">${items([5, 4, 3, 2, 1], (i) => `<circle r="${i * 48}" fill="${colors[i]}0e" style="stroke:var(--ring)"/>`)}${axis + dots}</svg><p>중심부터 긴급 · 높음 · 주의 · 보통 · 미평가 순입니다. 점을 누르면 상세 정보가 열립니다.</p></div>`;
+  const bands = items(
+    L.bands,
+    (b) =>
+      `<path d="M ${pt(band, b.a0)} ${arc(band, b.a0, b.a1)}" fill="none" stroke-linecap="round" stroke-width="5" style="stroke:var(${b.name === '기타' ? '--ring' : '--blue'})"/>`,
+  );
+  const ringLabels = items(
+    list,
+    (t) =>
+      `<text class="rd-ring" x="${cx}" y="${n(cy - R[t] + font * 0.9)}" text-anchor="middle" font-size="${n(font * (compact ? 0.8 : 0.74))}" style="fill:var(--label${t})">${tiers[t]} ${count(sum[t - 1])}</text>`,
+  );
+  const labels = items(
+    L.labels,
+    (l) =>
+      `<text class="rd-name${l.count ? '' : ' zero'}" x="${n(l.x)}" y="${n(l.y)}" text-anchor="middle" font-size="${font}"><tspan font-weight="700">${safe(l.name)}</tspan><tspan class="s" x="${n(l.x)}" y="${n(l.y2)}" font-size="${n(L.f2)}">${safe(l.second)}</tspan></text>`,
+  );
+  // 위험한 점이 위에 오도록 낮은 등급부터 그린다. 고리가 둘린 점은 최근 24시간 안에 새로 들어온 것.
+  const dots = items(
+    [...L.dots].sort((a, b) => b.r.tier - a.r.tier),
+    ({ r, x, y, size, cat }) => {
+      const t = r.tier,
+        at = `cx="${n(x)}" cy="${n(y)}"`;
+      if (many)
+        return `<circle class="rd-dot" data-id="${r.id}" data-cat="${cat}" ${at} r="${n(t === 1 ? Math.max(size, 4.2) : size)}" fill="${colors[t]}"/>`;
+      const halo = t === 1 ? `<circle ${at} r="${n(size + 7)}" fill="${colors[1]}" fill-opacity=".2"/>` : '';
+      const isNew = !fresh(r)
+        ? ''
+        : `<circle class="${t === 1 ? 'rd-pulse' : ''}" ${at} r="${n(size + (t === 1 ? 9 : 5))}" fill="none" stroke="${colors[t]}" stroke-width="2"/>`;
+      return `<g class="rd-dot" data-id="${r.id}" data-cat="${cat}" tabindex="0" role="button" aria-label="${r.id} ${tiers[t]} ${safe(title(r))}">${halo}${isNew}<circle class="core" ${at} r="${n(size)}" fill="${colors[t]}" style="stroke:var(--card)" stroke-width="1.5"/><circle ${at} r="${n(Math.max(size + 5, 13))}" fill="transparent"/></g>`;
+    },
+  );
+  const brief = L.labels
+    .filter((l) => l.count)
+    .map((l) => l.name + ' ' + l.count + '건')
+    .join(', ');
+  const cell = (v, t) => `<td${v ? ` style="color:var(--label${t})"` : ' class="z"'}>${count(v)}</td>`;
+  out.innerHTML = `<div id="radar" class="${split ? 'split' : ''}${rings === 5 ? ' five' : ''}">
+<div class="rd-chart"><svg class="${compact ? 'compact' : ''}" viewBox="0 0 ${L.W} ${L.H}" role="group" aria-label="분류와 등급별 취약점 분포. ${brief}. 같은 내용이 옆의 표에 있습니다.">${ring}${wedges}${lines}${bands}${dots}${ringLabels}${labels}</svg><div class="rd-tip" role="status"></div></div>
+<div class="rd-side"><div class="spread"><h3>분류별 현황</h3><span class="sub">중심에 가까울수록 위험</span></div>
+<div class="rd-scroll"><table class="rd-table"><thead><tr><th scope="col">분류</th>${items(list, (t) => `<th scope="col" style="color:var(--label${t})">${tiers[t]}</th>`)}<th scope="col">합계</th></tr></thead>
+<tbody>${items(
+    table,
+    (row, i) =>
+      `<tr><th scope="row"><button type="button" data-cat="${i}" aria-pressed="false" title="${safe(row.name)}만 강조">${safe(row.name)}${row.group !== row.name ? `<small>${safe(row.group)}</small>` : ''}</button></th>${items(row.t, (v, j) => cell(v, j + 1))}<td class="sum">${count(row.n)}</td></tr>`,
+  )}</tbody>
+<tfoot><tr><th scope="row">합계</th>${items(sum, (v) => `<td>${count(v)}</td>`)}<td class="sum">${count(rows.length)}</td></tr></tfoot></table></div></div></div>`;
+
+  // 점에 마우스를 올리거나 키보드로 옮겨 가면 작은 설명 상자를 띄운다.
+  const byRow = new Map(rows.map((r) => [r.id, r])),
+    box = $('.rd-chart', out),
+    tip = $('.rd-tip', out);
+  const show = (dot, x, y) => {
+    const r = byRow.get(dot.dataset.id);
+    tip.innerHTML = `<div class="flex">${badge(r.tier)}<span class="sub">${r.id} · CVSS ${score(r)}</span></div><b>${safe(title(r).replaceAll(String.fromCharCode(96), ''))}</b><span class="sub">${safe(product(r))}</span>`;
+    tip.style.display = 'block';
+    tip.style.left = Math.max(0, Math.min(x + 14, box.clientWidth - tip.offsetWidth)) + 'px';
+    tip.style.top = (y + 18 + tip.offsetHeight > box.clientHeight ? y - tip.offsetHeight - 12 : y + 18) + 'px';
+  };
+  const hide = () => (tip.style.display = 'none');
+  box.onpointermove = (e) => {
+    const dot = e.target.closest('.rd-dot'),
+      rect = box.getBoundingClientRect();
+    dot ? show(dot, e.clientX - rect.left, e.clientY - rect.top) : hide();
+  };
+  box.onpointerleave = hide;
+  box.addEventListener('focusin', (e) => {
+    const dot = e.target.closest('.rd-dot');
+    if (!dot) return;
+    const a = dot.getBoundingClientRect(),
+      rect = box.getBoundingClientRect();
+    show(dot, a.left + a.width / 2 - rect.left, a.top + a.height / 2 - rect.top);
+  });
+  box.addEventListener('focusout', hide);
+}
+// 표에서 분류를 누르면 그 방향만 남기고 나머지 점을 흐리게 한다. 다시 누르면 풀린다.
+function spotlight(i) {
+  const root = $('#radar'),
+    on = root.dataset.spot === i ? '' : i;
+  root.dataset.spot = on;
+  $$('#radar .rd-dot').forEach((el) => el.classList.toggle('off', on !== '' && el.dataset.cat !== on));
+  $$('#radar .rd-wedge').forEach((el) => el.classList.toggle('on', el.dataset.cat === on));
+  $$('#radar [data-cat][aria-pressed]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.cat === on)));
 }
 function modal(label, html) {
   const m = $('#modal');
@@ -616,6 +707,7 @@ document.addEventListener('click', (e) => {
     trend();
     return;
   }
+  if (d.cat && b.closest('.rd-table')) return spotlight(d.cat);
   if (d.act === 'filters') return popup($('#filters').hidden);
   if (d.act === 'apply') return popup(false);
   if (d.act === 'reset') {
@@ -676,7 +768,10 @@ document.addEventListener('keydown', (e) => {
     popup(false);
     if (!$('#modal').open) $('.side').classList.remove('open');
   }
-  if (e.key === 'Enter' && e.target.matches('circle[data-id]')) detail(e.target.dataset.id);
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#radar .rd-dot')) {
+    e.preventDefault();
+    detail(e.target.dataset.id);
+  }
 });
 $('#modal').onclick = (e) => {
   if (
@@ -703,6 +798,13 @@ $$('#filters select').forEach(
     }),
 );
 window.addEventListener('resize', trend);
+// 레이더는 자리 너비에 따라 배치(옆에 표 / 아래에 표, 넓은 그림 / 좁은 그림)가 달라지므로, 바뀔 때만 다시 그린다.
+window.addEventListener('resize', () => {
+  const out = $('#results');
+  if (mode !== 'radar' || !$('#radar')) return;
+  const { split, compact } = radarFit(out);
+  if (split + '/' + compact !== radarShape) render();
+});
 function switchDesign() {
   if (isReport) return location.assign(fallback);
   const q = new URLSearchParams();

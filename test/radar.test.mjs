@@ -92,3 +92,49 @@ test('표로 보기: 분류 × 등급 건수의 합이 전체 건수와 같다',
   assert.deepEqual(by.Cisco.t, [1, 0, 0, 0]);
   assert.deepEqual(by['기타'].t, [5, 0, 70, 0]);
 });
+
+// 대시보드는 같은 계산에 미평가 고리(5번째)와 수천 건짜리 화면을 더해 쓴다.
+const big = (n) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `CVE-2026-${String(100000 + i)}`,
+    tier: (i % 5) + 1,
+    pr: [i % 7 === 0 ? ['Microsoft', 'Windows 11'] : i % 11 === 0 ? ['Cisco', 'IOS XE'] : ['Acme', `Widget ${i}`]],
+  }));
+
+for (const n of [60, 3000]) {
+  test(`레이더 배치(고리 5개, ${n}건): 미평가까지 자기 고리와 자기 분류 칸 안에 찍힌다`, () => {
+    const items = big(n), L = layoutRadar(items, { ...WIDE, rings: 5, dot: n > 400 ? 0.34 : 1 });
+    assert.equal(L.R.length, 6);
+    assert.equal(L.dots.length, n);
+    const tau = 2 * Math.PI;
+    for (const d of L.dots) {
+      const dist = Math.hypot(d.x - L.cx, d.y - L.cy);
+      assert.ok(Number.isFinite(d.x) && Number.isFinite(d.y) && d.size > 0, `${d.r.id} 자리가 숫자가 아님`);
+      assert.ok(dist >= L.R[d.r.tier - 1] - 0.01 && dist <= L.R[d.r.tier] + 0.01, `${d.r.id}가 등급 ${d.r.tier} 고리를 벗어남`);
+      const off = (((Math.atan2(d.y - L.cy, d.x - L.cx) - L.start[d.cat]) % tau) + tau) % tau;
+      assert.ok(off <= L.span[d.cat] + 1e-9, `${d.r.id}가 자기 분류 칸을 벗어남`);
+      assert.equal(d.cat, catOf(d.r));
+    }
+  });
+}
+
+test('레이더 배치(많을 때): 목록 순서가 바뀌어도 같은 CVE는 같은 자리', () => {
+  const items = big(1200), opt = { ...WIDE, rings: 5, dot: 0.5 };
+  const at = (L) => new Map(L.dots.map((d) => [d.r.id, [d.x, d.y]]));
+  const a = at(layoutRadar(items, opt)), b = at(layoutRadar([...items].reverse(), opt));
+  for (const [id, xy] of a) assert.deepEqual(b.get(id), xy);
+});
+
+test('레이더 배치(많을 때): 같은 고리의 점은 서로 붙지 않을 만큼 작아진다', () => {
+  const L = layoutRadar(big(3000), { ...WIDE, rings: 5, dot: 0.34 });
+  const ring = L.dots.filter((d) => d.r.tier === 3 && d.cat === CATS.length - 1);
+  let near = Infinity;
+  for (let i = 0; i < ring.length; i++) for (let j = i + 1; j < ring.length; j++) near = Math.min(near, Math.hypot(ring[i].x - ring[j].x, ring[i].y - ring[j].y));
+  assert.ok(near > ring[0].size * 1.5, `가장 가까운 두 점 사이 ${near.toFixed(2)}, 점 반지름 ${ring[0].size.toFixed(2)}`);
+});
+
+test('표로 보기(고리 5개): 미평가 칸까지 센다', () => {
+  const items = big(60), rows = countTable(items, 5);
+  for (const r of rows) { assert.equal(r.t.length, 5); assert.equal(r.t.reduce((a, b) => a + b, 0), r.n); }
+  assert.equal(rows.reduce((a, r) => a + r.t[4], 0), items.filter((r) => r.tier === 5).length);
+});
