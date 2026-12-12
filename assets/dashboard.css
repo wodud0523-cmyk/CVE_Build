@@ -2169,3 +2169,129 @@ dialog .action a {
     display: inline;
   }
 }
+
+/* 해·달 버튼(밝은 화면 ↔ 어두운 화면). '디자인 변경' 버튼 바로 옆에 둔다. */
+.btn.theme-switch {
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
+@media (max-width: 740px) {
+  .top .theme-switch {
+    position: absolute;
+    top: 0;
+    right: 81px;
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 465px) {
+  /* 일일 보고서 위 버튼 줄: 해·달 버튼을 '디자인 변경' 왼쪽, 같은 칸에 둔다 */
+  .bbar .design-switch,
+  .bbar .theme-switch {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .bbar .btn.theme-switch {
+    width: 40px;
+    justify-self: end;
+    margin-right: 90px;
+  }
+}
+
+/* ===== 어두운 화면 =====
+   <html data-theme="dark">일 때만 쓴다(theme.js가 기기 설정이나 해·달 버튼에 따라 붙인다). 인쇄는 언제나 밝게.
+   위쪽 규칙의 색을 역할별(글자·바탕·테두리)로 어둡게 바꾼 것이다. :where()로 감싸 원래 규칙과 우선순위를 같게 두었으므로,
+   위에서 색을 새로 쓰면 여기에도 같은 선택자로 어두운 색을 적어 준다. */
+:root {
+  --card: #fff; --grid: #e3e9f3; --ring: #dde3f0; --axis: #556681;
+  /* 등급 글자색(1 긴급 … 5 미평가). dashboard.js의 tone()이 가져다 쓴다. */
+  --fg1: #e63349; --fg2: #c95816; --fg3: #a56b00; --fg4: #4775ac; --fg5: #68768d;
+  --label1: #b41e36; --label2: #a63e08; --label3: #805000; --label4: #305f94; --label5: #47556b;
+}
+@media screen {
+  html[data-theme='dark'] {
+    color-scheme: dark;
+    --ink: #eef2f8; --muted: #a3b0c4; --line: #2f3a50; --bg: #0f172a; --card: #1b2336; --blue: #8fb2ff;
+    --grid: #2f3a50; --ring: #34415c; --axis: #a3b0c4;
+    --fg1: #ff8791; --fg2: #ffa566; --fg3: #f5c451; --fg4: #8fb4e6; --fg5: #a3b0c4;
+    --label1: #ffa3ab; --label2: #ffb988; --label3: #f8d27a; --label4: #a9c5ec; --label5: #b8c3d4;
+  }
+  :where(html[data-theme='dark']) .side { background: var(--card); }
+  :where(html[data-theme='dark']) .nav button, :where(html[data-theme='dark']) .links button { color: #b3c3e0; }
+  :where(html[data-theme='dark']) .nav button:hover, :where(html[data-theme='dark']) .links button:hover, :where(html[data-theme='dark']) .help:hover { background: #202c48; }
+  :where(html[data-theme='dark']) .nav button.sel, :where(html[data-theme='dark']) .links button.sel { background: #223260; color: #9dbdfe; }
+  :where(html[data-theme='dark']) .nav small, :where(html[data-theme='dark']) .links small { color: #a1aec7; }
+  :where(html[data-theme='dark']) .links h3, :where(html[data-theme='dark']) .sync h3 { color: #9ca9bf; }
+  :where(html[data-theme='dark']) .sync { background: #202b45; }
+  :where(html[data-theme='dark']) .sync h3 { color: #b1c4e3; }
+  :where(html[data-theme='dark']) .sync .ic { color: #94a2ba; }
+  :where(html[data-theme='dark']) .sources span { color: #bbccea; }
+  :where(html[data-theme='dark']) .help { color: #aab8d1; }
+  :where(html[data-theme='dark']) .sep { background: #445a85; }
+  :where(html[data-theme='dark']) .btn, :where(html[data-theme='dark']) .search, :where(html[data-theme='dark']) .tabs { background: var(--card); border: 1px solid #364567; }
+  :where(html[data-theme='dark']) .btn:hover, :where(html[data-theme='dark']) .bookmark:hover, :where(html[data-theme='dark']) .pages button:hover { background: #213050; }
+  :where(html[data-theme='dark']) .panel, :where(html[data-theme='dark']) .table { background: var(--card); }
+  :where(html[data-theme='dark']) .chart text { fill: #9eadc6; }
+  :where(html[data-theme='dark']) .legend button { color: #b8cbe8; }
+  :where(html[data-theme='dark']) .legend button:hover, :where(html[data-theme='dark']) .legend button.active { background: #1f3058; }
+  :where(html[data-theme='dark']) .count { background: #22305a; color: #98b9fe; }
+  :where(html[data-theme='dark']) .search { color: #9eadc5; }
+  :where(html[data-theme='dark']) ::placeholder { color: #99a6bc; }
+  :where(html[data-theme='dark']) .tabs { background: #222d48; }
+  :where(html[data-theme='dark']) .tabs button { color: #a2afc8; }
+  :where(html[data-theme='dark']) .tabs .active { background: var(--card); }
+  :where(html[data-theme='dark']) .chip { background: #1f3058; color: #a0befc; }
+  :where(html[data-theme='dark']) .line { border-bottom: 1px solid #2b3855; }
+  :where(html[data-theme='dark']) .head { background: #1f2a43; color: #a7b6cf; border-top: 1px solid #2b3855; }
+  :where(html[data-theme='dark']) .row:hover { background: #1d2844; }
+  :where(html[data-theme='dark']) .code { color: #a0b0cb; }
+  :where(html[data-theme='dark']) .fresh { color: #98bbff; background: #20325e; }
+  :where(html[data-theme='dark']) .tag { color: #b4c4e1; background: #222f4a; border: 1px solid #2c3a58; }
+  :where(html[data-theme='dark']) .source span { color: #b5c9ed; }
+  :where(html[data-theme='dark']) .source span + span:before { color: #8c99ab; }
+  :where(html[data-theme='dark']) .date { color: #a7b8d3; }
+  :where(html[data-theme='dark']) .bookmark { color: #8995a6; }
+  :where(html[data-theme='dark']) .pages .active { background: #213361; }
+  :where(html[data-theme='dark']) footer { color: #9eacc5; }
+  :where(html[data-theme='dark']) #filters { background: var(--card); }
+  :where(html[data-theme='dark']) #filters select { background: #202b45; }
+  :where(html[data-theme='dark']) .notice:hover { background: #1e2c4d; }
+  :where(html[data-theme='dark']) #radar circle[data-id]:hover { stroke: #c4d9ff; }
+  :where(html[data-theme='dark']) dialog { background-color: var(--card); }
+  :where(html[data-theme='dark']) dialog::backdrop, :where(html[data-theme='dark']) #shade { background: #000000a6; }
+  :where(html[data-theme='dark']) dialog p { color: #b9cae9; }
+  :where(html[data-theme='dark']) dialog .close { color: #a7b8d3; }
+  :where(html[data-theme='dark']) #brief { background: var(--bg); }
+  :where(html[data-theme='dark']) .bbar { background: var(--card); }
+  :where(html[data-theme='dark']) .bbar .home { color: #b1c4e3; border-left: 1px solid #364567; }
+  :where(html[data-theme='dark']) .paper { background: var(--card); border: 1px solid #324265; }
+  :where(html[data-theme='dark']) .bmast { border-bottom: 3px solid #e0ecfe; }
+  :where(html[data-theme='dark']) .bmast p { color: #a7c1e2; }
+  :where(html[data-theme='dark']) .bdate .btn { color: #bfd6fd; }
+  :where(html[data-theme='dark']) .bstrip { border-bottom: 1px solid #41567d; color: #b7cced; }
+  :where(html[data-theme='dark']) .bstrip span:first-child b { color: #9bbbff; }
+  :where(html[data-theme='dark']) .balert { background: #1e2e53; color: #bdd4fb; }
+  :where(html[data-theme='dark']) .balert strong { color: #ccdfff; }
+  :where(html[data-theme='dark']) .balert b { color: #fca27c; }
+  :where(html[data-theme='dark']) .bnews, :where(html[data-theme='dark']) .bcols { border-bottom: 1px solid #41567d; }
+  :where(html[data-theme='dark']) .bmeta { color: #b0c3e1; }
+  :where(html[data-theme='dark']) .bmeta strong { color: #fc9a9d; }
+  :where(html[data-theme='dark']) .bnews p { color: #bacdec; }
+  :where(html[data-theme='dark']) .bnews dt { color: #a7b8d3; }
+  :where(html[data-theme='dark']) .bheading { border-bottom: 2px solid #d1e3fe; }
+  :where(html[data-theme='dark']) .bheading small { color: #acc1e2; }
+  :where(html[data-theme='dark']) .bstat { color: #b5cdec; }
+  :where(html[data-theme='dark']) .bstat b { color: #deeaff; }
+  :where(html[data-theme='dark']) .bnotice a { color: #d1e3fe; }
+  :where(html[data-theme='dark']) .bnote { color: #adbfda; }
+  :where(html[data-theme='dark']) .bnone { color: #b0c3e1; }
+  :where(html[data-theme='dark']) .btable th { color: #abbedc; }
+  :where(html[data-theme='dark']) .btable td:nth-child(2), :where(html[data-theme='dark']) .btable td:nth-child(4), :where(html[data-theme='dark']) .btable td:nth-child(6) { color: #b0c6e4; }
+  :where(html[data-theme='dark']) .bfoot { color: #aabad6; border-top: 1px solid #364769; }
+  :where(html[data-theme='dark']) .design-switch { color: #b3cdfc; background: #1c2741; border-color: #3b5180; }
+  /* 파란 글자색(--blue)을 밝게 올렸으므로, 파란 바탕 버튼은 원래 파랑을 그대로 쓴다. */
+  :where(html[data-theme='dark']) .btn.primary { background: #265bf4; border-color: #265bf4; }
+  /* 위협 수준 카드는 원래 어두운 남색이라 그대로 두고, 어두운 바탕과 구분되게 테두리만 준다. */
+  :where(html[data-theme='dark']) .hero { box-shadow: inset 0 0 0 1px #2c3f6b; }
+}

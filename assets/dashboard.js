@@ -121,8 +121,7 @@ const paths = {
 const icon = (k) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[k] + '"/></svg>';
 $$('[data-icon]').forEach((n) => (n.outerHTML = icon(n.dataset.icon)));
 const tiers = ['전체', ...Object.values(TIER).map((t) => t.label)],
-  colors = ['', '#f45061', '#ff934c', '#fac54b', '#93a9c4', '#acb6c4'],
-  textColors = ['', '#e63349', '#c95816', '#a56b00', '#4775ac', '#68768d'];
+  colors = ['', '#f45061', '#ff934c', '#fac54b', '#93a9c4', '#acb6c4'];
 
 const names = {
   home: '대시보드',
@@ -146,8 +145,8 @@ const pub = (r) => (r.p ? kstDay(r.p) : '미확인');
 const count = (n) => n.toLocaleString('ko-KR');
 const isWatched = (r) => isWatch(r, watch);
 const items = (arr, fn) => arr.map(fn).join('');
-const labelColors = ['', '#b41e36', '#a63e08', '#805000', '#305f94', '#47556b'];
-const tone = (t) => '--label:' + labelColors[t] + ';--c:' + colors[t] + ';--fg:' + textColors[t] + ';--soft:' + colors[t] + '1b';
+// 글자색(--label, --fg)은 밝은/어두운 화면에서 달라지므로 CSS 변수(dashboard.css의 --label1…, --fg1…)를 가리킨다.
+const tone = (t) => '--label:var(--label' + t + ');--c:' + colors[t] + ';--fg:var(--fg' + t + ');--soft:' + colors[t] + '1b';
 const badge = (t) => '<span class="badge" style="' + tone(t) + '"><i class="dot"></i>' + tiers[t] + '</span>';
 $('#kind').innerHTML =
   '<option value="">전체 유형</option>' + items(Object.keys(kinds), (k) => '<option value="' + k + '">' + kinds[k] + '</option>');
@@ -231,7 +230,7 @@ function trend() {
   $('.chart').innerHTML =
     `<svg viewBox="0 0 ${w} 133" role="img" aria-label="전체 CVE 공개 건수 ${days.map((d) => fmt(d.date) + ' ' + d.n + '건').join(', ')}">
  <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3975ff" stop-opacity=".24"/><stop offset="1" stop-color="#3975ff" stop-opacity=".015"/></linearGradient></defs>
- ${items([0, 1, 2, 3], (i) => `<path stroke="#e3e9f3" stroke-dasharray="3 3" d="M40 ${base - (i * 82) / 3}H${w - 14}"/><text x="30" y="${base + 4 - (i * 82) / 3}" text-anchor="end">${count((max * i) / 3)}</text>`)}
+ ${items([0, 1, 2, 3], (i) => `<path style="stroke:var(--grid)" stroke-dasharray="3 3" d="M40 ${base - (i * 82) / 3}H${w - 14}"/><text x="30" y="${base + 4 - (i * 82) / 3}" text-anchor="end">${count((max * i) / 3)}</text>`)}
  <path d="${line} L${pts.at(-1)[0]} ${base} L${pts[0][0]} ${base}Z" fill="url(#fill)"/><path d="${line}" stroke="#2b64ff" stroke-width="2.6" fill="none"/>
  ${items(
    pts,
@@ -239,7 +238,7 @@ function trend() {
      [x, y],
      i,
    ) => `<g class="pt" tabindex="0"><text x="${x}" y="126" text-anchor="middle">${i % Math.ceil(days.length / 7) ? '' : fmt(days[i].date).replace('.', '/')}</text>
- <circle cx="${x}" cy="${y}" r="3.5" fill="white" stroke="#2b64ff" stroke-width="2.1"/>
+ <circle cx="${x}" cy="${y}" r="3.5" style="fill:var(--card)" stroke="#2b64ff" stroke-width="2.1"/>
  <g class="tip" transform="translate(${Math.min(x, w - 26)} ${y - 19})"><rect x="-23" width="46" height="21" y="-12" rx="5" fill="#225afa"/><text text-anchor="middle" y="3" style="fill:white;font-weight:600">${count(days[i].n)}</text></g>
  <rect x="${x - 16}" width="32" height="110" fill="transparent"/></g>`,
  )}
@@ -450,7 +449,7 @@ function radar(rows) {
   labels.forEach((k, i) => {
     let a = i * span - Math.PI / 2,
       b = a + span / 2;
-    axis += `<line x2="${240 * Math.cos(a)}" y2="${240 * Math.sin(a)}" stroke="#e0e6ef"/><text x="${275 * Math.cos(b)}" y="${275 * Math.sin(b) + 4}" text-anchor="middle" fill="#556681" font-size="14">${safe(k.slice(0, 14))}</text>`;
+    axis += `<line x2="${240 * Math.cos(a)}" y2="${240 * Math.sin(a)}" style="stroke:var(--ring)"/><text x="${275 * Math.cos(b)}" y="${275 * Math.sin(b) + 4}" text-anchor="middle" style="fill:var(--axis)" font-size="14">${safe(k.slice(0, 14))}</text>`;
     for (let t = 1; t <= 5; t++) {
       let sub = points.filter((p) => p.k === k && p.r.tier === t);
       sub.forEach(({ r }, j) => {
@@ -460,7 +459,7 @@ function radar(rows) {
       });
     }
   });
-  return `<div id="radar"><svg viewBox="-350 -298 700 596">${items([5, 4, 3, 2, 1], (i) => `<circle r="${i * 48}" fill="${colors[i]}0e" stroke="#dde3f0"/>`)}${axis + dots}</svg><p>중심부터 긴급 · 높음 · 주의 · 보통 · 미평가 순입니다. 점을 누르면 상세 정보가 열립니다.</p></div>`;
+  return `<div id="radar"><svg viewBox="-350 -298 700 596">${items([5, 4, 3, 2, 1], (i) => `<circle r="${i * 48}" fill="${colors[i]}0e" style="stroke:var(--ring)"/>`)}${axis + dots}</svg><p>중심부터 긴급 · 높음 · 주의 · 보통 · 미평가 순입니다. 점을 누르면 상세 정보가 열립니다.</p></div>`;
 }
 function modal(label, html) {
   const m = $('#modal');
@@ -515,7 +514,7 @@ function showReport(date) {
   const logo = $('.side .brand').innerHTML;
   $('#brief').innerHTML = `<header class="bbar"><div class="spread">
  <div class="flex"><a class="brand" href="${homeLink}">${logo}</a><a class="home flex" href="${homeLink}">${icon('prev')}대시보드</a></div>
- <div class="action"><button class="btn design-switch" data-act="design" title="기존 디자인으로 보기">디자인 변경</button><button class="btn" data-act="copy-report">${icon('link')}<span aria-live="polite">링크 복사</span></button><button class="btn primary" data-act="print">${icon('print')}인쇄 · PDF 저장</button></div>
+ <div class="action"><button class="btn design-switch" data-act="design" title="기존 디자인으로 보기">디자인 변경</button><button class="btn theme-switch" type="button" data-act="theme"></button><button class="btn" data-act="copy-report">${icon('link')}<span aria-live="polite">링크 복사</span></button><button class="btn primary" data-act="print">${icon('print')}인쇄 · PDF 저장</button></div>
  </div></header>
  <article class="paper">
  <input class="bcopyfield" readonly hidden aria-label="보고서 주소">
@@ -608,6 +607,7 @@ document.addEventListener('click', (e) => {
     );
   if (d.act === 'close') return $('#modal').close();
   if (d.act === 'design') return switchDesign();
+  if (d.act === 'theme') return window.cveTheme?.toggle();
   if (d.act === 'report') return;
   if (d.act === 'copy-report') return copyReport(b);
   if (d.act === 'print') return window.print();
@@ -760,3 +760,19 @@ function setup() {
   render();
 }
 setup();
+
+// ---- 밝은 화면 ↔ 어두운 화면 ----
+// 실제 전환은 theme.js가 한다. 여기서는 해·달 버튼에 '누르면 바뀔 쪽'을 그려 둔다(밝을 때 달, 어두울 때 해).
+function paintTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const label = dark ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기';
+  $$('.theme-switch').forEach((b) => {
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = dark
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg>';
+  });
+}
+paintTheme();
+document.addEventListener('themechange', paintTheme);
