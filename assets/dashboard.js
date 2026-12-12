@@ -140,6 +140,23 @@ let view = 'home',
   featured = [],
   result = [],
   revision = 0;
+// 첫 화면(주요 취약점)은 레이더가 기본이고, 거기서 마지막으로 고른 보기(목록/레이더)를 이 브라우저에 기억한다.
+// 건수가 많은 나머지 메뉴는 늘 목록으로 열고, 거기서 바꾼 것은 기억하지 않는다.
+const MODE_KEY = 'cve-dash-mode';
+const startMode = () => {
+  if (view !== 'home') return 'list';
+  try {
+    return localStorage.getItem(MODE_KEY) === 'list' ? 'list' : 'radar';
+  } catch {
+    return 'radar';
+  }
+};
+const keepMode = (m) => {
+  if (view !== 'home') return;
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {}
+};
 const day = (r) => r.day || r.fa;
 const fmt = (d) => d?.slice(5).replace('-', '.') || '–';
 const pub = (r) => (r.p ? kstDay(r.p) : '미확인');
@@ -353,7 +370,10 @@ async function render() {
   $('#caption').textContent = view === 'home' ? '주요 취약점' : view === 'kisa' ? '보안공지 목록' : '취약점 목록';
   $('.tabs').hidden = $('.filterbox').hidden = notice;
   $('#query').placeholder = notice ? '공지 제목, CVE 번호 검색' : 'CVE 번호, 제품명 검색';
-  $$('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+  $$('.tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  });
   $$('.legend button,.quick button').forEach((b) => b.classList.toggle('active', grades.includes(+b.dataset.tier)));
   let filters = [
     grades.length && view !== 'unscored' && ['grade', $('#grade').selectedOptions[0].text],
@@ -739,7 +759,7 @@ document.addEventListener('click', (e) => {
   if (d.view || d.kind) {
     reset();
     view = d.view || 'home';
-    mode = 'list';
+    mode = startMode();
     $('.side').classList.remove('open');
     if (d.kind) $('#kind').value = d.kind;
     $('#grade').parentElement.hidden = view === 'unscored';
@@ -748,7 +768,7 @@ document.addEventListener('click', (e) => {
   if (d.tier) {
     resetTier(+d.tier);
   }
-  if (d.mode) mode = d.mode;
+  if (d.mode) keepMode((mode = d.mode));
   if (d.clear && !extraFilters.delete(d.clear)) $('#' + d.clear).selectedIndex = 0;
   if (d.sort) $('#sort').value = d.sort;
   const id = b.closest('[data-id]')?.dataset.id;
@@ -841,6 +861,7 @@ function setup() {
   }
   $('#query').value = params.get('q') || '';
   if (view === 'watch' && params.get('watch') === '0') view = 'all';
+  mode = startMode();
   if (view !== 'watch' && params.get('watch') === '1') extraFilters.set('watch', '관심 유형');
   if (params.get('covered') === '1') extraFilters.set('covered', 'KISA·CISA');
   if (params.get('type')) restoreSelection('#kind', params.get('type').split(','), kinds);
