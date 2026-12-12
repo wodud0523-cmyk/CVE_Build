@@ -1,19 +1,23 @@
 // 찾아보기 화면: 쓰는 제품 이름으로 최근 주요 취약점을 찾는다. 대상은 메인(오늘) 화면과 같다.
-import { effectiveWatchTypes, $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, vendorOf, scoreText, renderHeader, showError, openDetail } from './common.js';
+import { effectiveWatchTypes, $, TIER, TYPE, TYPE_HINT, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, vendorOf, scoreText, renderHeader, showError, openDetail } from './common.js';
 
 const DAY = 864e5;
 const GROUP_LIMIT = 8;
 const VENDOR_LIMIT = 8;
 // 수집 원본의 회사 표기를 사람이 쓰는 이름으로
 const VENDOR = { SAP_SE: 'SAP', nodejs: 'Node.js', djangoproject: 'Django', thymeleaf: 'Thymeleaf', 'Meta Platforms': 'Meta', Facebook: 'Meta' };
-const TYPE_ORDER = ['rce', 'auth', 'data', 'priv', 'dos'];
-const TYPE_HINT = { rce: '멀리서 내 서버에 명령을 내림', auth: '로그인 없이 들어옴', data: '정보를 빼내거나 바꿈', priv: '일반 계정이 관리자가 됨', dos: '서비스를 멈추게 함' };
+const TYPE_ORDER = ['rce', 'auth', 'data', 'priv', 'mem', 'file', 'inject', 'forge', 'crypto', 'dos'];
 const ICON = {
   rce: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/>',
   auth: '<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
   data: '<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   priv: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/><path d="M18 3v5M15.8 5.2 18 3l2.2 2.2"/>',
   dos: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  mem: '<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  file: '<path d="M3 7a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 14h6M12.5 11.5 15 14l-2.5 2.5"/>',
+  inject: '<path d="M8 5 3 12l5 7M16 5l5 7-5 7M13.5 4l-3 16"/>',
+  forge: '<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5"/>',
+  crypto: '<circle cx="8" cy="14" r="4.5"/><path d="M11.5 11 20 3M16 7l3 3M13.5 9.5l2 2"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
 };
 const icon = (name, size = 28, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;

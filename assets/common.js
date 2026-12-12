@@ -12,7 +12,8 @@ export const TIER = {
   4: { label: '보통', hint: 'Medium · Low' },
   5: { label: '미평가', hint: '아직 점수 없음' },
 };
-export const TYPE = { priv: '권한 탈취', rce: '원격 코드 실행', data: '데이터 침해', auth: '인증 우회', dos: '서비스 거부' };
+import { TYPE, TYPE_HINT } from './types.js';
+export { TYPE, TYPE_HINT }; // 공격 유형의 이름과 한 줄 설명
 const DAY = 864e5;
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

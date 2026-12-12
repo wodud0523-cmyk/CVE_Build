@@ -4,15 +4,29 @@
 // - Firebase 프로그램(assets/vendor/firebase)은 로그인 창을 열거나 로그인한 적이 있는 브라우저에서만 불러온다.
 // - 이 파일은 두 디자인(기존 화면, 대시보드)이 함께 쓴다. 화면 쪽은 버튼을 달 자리만 알려 주면 된다.
 import { firebaseConfig } from './firebase-config.js';
+import { TYPE as TYPE_LABEL, TYPE_HINT, TYPE_KEYS } from './types.js';
 
 const CACHE = 'cveboard.account'; // 로그인한 사람과 그 설정의 사본(화면을 바로 그리기 위한 것)
 const HIDE = 'cveboard.hideSeen'; // '확인한 취약점 숨기기'는 기기마다 따로 둔다
-const TYPE_KEYS = ['priv', 'rce', 'data', 'auth', 'dos'];
-const TYPE_LABEL = { priv: '권한 탈취', rce: '원격 코드 실행', data: '데이터 침해', auth: '인증 우회', dos: '서비스 거부' };
+const LATER = 'cveboard.setupLater'; // 첫 안내 창을 그냥 닫은 사람에게 이번 방문 동안은 다시 묻지 않는다
 const CVE = /^CVE-\d{4}-\d{4,}$/;
 const KEEP_SEEN_DAYS = 180;
 const today = () => Math.floor(Date.now() / 864e5);
 
+const session = {
+  get(key) {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      sessionStorage.setItem(key, value);
+    } catch {}
+  },
+};
 const store = {
   get(key) {
     try {
@@ -33,7 +47,8 @@ function cleanPrefs(raw) {
   const types = Array.isArray(raw?.watchTypes) ? [...new Set(raw.watchTypes.filter((t) => TYPE_KEYS.includes(t)))] : null;
   const seen = {};
   if (raw?.seen && typeof raw.seen === 'object') for (const [id, day] of Object.entries(raw.seen)) if (CVE.test(id) && Number.isFinite(day)) seen[id] = day;
-  return { watchTypes: types?.length ? TYPE_KEYS.filter((t) => types.includes(t)) : null, seen };
+  // setup: 관심 유형을 고르는 첫 안내를 이미 마쳤는지(골랐거나, 팀 공통 설정을 그대로 쓰기로 했거나)
+  return { watchTypes: types?.length ? TYPE_KEYS.filter((t) => types.includes(t)) : null, seen, setup: Boolean(raw?.setup) };
 }
 function readCache() {
   try {
@@ -123,11 +138,27 @@ async function onUser(user) {
     if (state.user?.uid !== user.uid) return; // 받아 오는 사이에 로그아웃했거나 다른 계정으로 바뀜
     state.prefs = cleanPrefs(snap.exists() ? snap.data() : null);
     saveCache();
+    askSetupSoon();
   } catch (err) {
     console.warn('회원 설정을 불러오지 못했습니다.', err);
     toast(denied(err) ? RULES_MISSING : '회원 설정을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.');
   }
   changed();
+}
+
+// 첫 로그인 안내: 관심 유형을 아직 고른 적이 없는 회원에게 한 번 고르게 한다.
+// 서버에서 설정을 받아 온 직후에만 부른다(사본만 보고 묻지 않는다). 로그인 창이 닫히는 동안과 겹치지 않게 조금 뒤에 연다.
+let setupTimer;
+const needsSetup = () => Boolean(state.user) && !state.prefs.watchTypes && !state.prefs.setup;
+function askSetupSoon() {
+  clearTimeout(setupTimer);
+  if (!needsSetup()) return;
+  setupTimer = setTimeout(() => {
+    if (!needsSetup() || session.get(LATER) === state.user.uid) return;
+    if (busy) return askSetupSoon(); // 로그인 처리가 아직 끝나지 않았다
+    if (dialog?.open && (mode === 'menu' || mode === 'setup')) return; // 이미 계정 창을 보고 있다
+    openDialog('setup');
+  }, 400);
 }
 
 // 설정 저장: 화면에 먼저 반영하고 서버에 쓴다. 실패하면 되돌린다.
@@ -231,7 +262,7 @@ export function mountAccount(container, className = '') {
 
 // ---- 로그인 창 ----
 let dialog;
-let mode = 'login'; // login | signup | menu
+let mode = 'login'; // login | signup | menu | setup(첫 로그인 때 관심 유형 고르기)
 let busy = false;
 let notice = null; // { kind: 'error' | 'ok', text }
 // 카카오톡·네이버 앱 등의 '앱 안 브라우저'에서는 Google이 로그인을 막는다. 미리 알려 준다.
@@ -264,6 +295,7 @@ function openDialog(next) {
 }
 function closeDialog({ fromHistory = false } = {}) {
   if (!dialog?.open) return;
+  if (mode === 'setup' && needsSetup()) session.set(LATER, state.user.uid); // 고르지 않고 닫음: 이번 방문에는 다시 묻지 않고 다음 방문 때 묻는다
   dialog.close();
   if (!fromHistory && history.state?.cveAccount) history.back();
 }
@@ -277,6 +309,19 @@ function paintDialog() {
   const msg = notice ? `<p class="acct-msg ${notice.kind}" role="${notice.kind === 'error' ? 'alert' : 'status'}">${esc(notice.text)}</p>` : '';
   const dis = busy ? ' disabled' : '';
   const close = '<button type="button" class="acct-x" data-acct="close" aria-label="닫기">✕</button>';
+  if (mode === 'setup' && state.user) {
+    const mine = draftTypes || effective();
+    dialog.innerHTML = `${close}<h2 id="acct-title">관심 유형을 골라 주세요</h2>
+      <p class="acct-hint">고른 공격 유형을 화면에서 강조하고 '관심 유형만' 보기에서 모아 봅니다. 지금은 팀 공통 설정이 체크되어 있습니다. 나중에 <b>내 계정</b>에서 언제든 바꿀 수 있습니다.</p>
+      <form class="acct-setup" data-form="setup">
+        <fieldset${dis}><legend class="acct-vh">관심 유형</legend>
+          <div class="acct-types">${TYPE_KEYS.map((t) => `<label><input type="checkbox" name="type" value="${t}"${mine.includes(t) ? ' checked' : ''}><span><b>${TYPE_LABEL[t]}</b><small>${TYPE_HINT[t]}</small></span></label>`).join('')}</div>
+          ${msg}
+          <div class="acct-row"><button type="submit" class="acct-primary">${busy ? '저장 중…' : '고른 유형으로 시작하기'}</button><button type="button" class="acct-plain" data-acct="setup-skip">팀 공통 설정 그대로 쓰기</button></div>
+        </fieldset>
+      </form>`;
+    return;
+  }
   if (mode === 'menu' && state.user) {
     const mine = draftTypes || effective();
     const custom = Boolean(state.prefs.watchTypes);
@@ -286,7 +331,7 @@ function paintDialog() {
       <form class="acct-set" data-form="watch">
         <fieldset${dis}><legend>내 관심 유형</legend>
           <p class="acct-hint">고른 유형을 화면에서 강조하고 '관심 유형만' 보기에서 모아 봅니다. ${custom ? '지금은 내가 고른 유형을 쓰고 있습니다.' : '지금은 팀 공통 설정을 쓰고 있습니다.'}</p>
-          <div class="acct-checks">${TYPE_KEYS.map((t) => `<label><input type="checkbox" name="type" value="${t}"${mine.includes(t) ? ' checked' : ''}>${TYPE_LABEL[t]}</label>`).join('')}</div>
+          <div class="acct-checks">${TYPE_KEYS.map((t) => `<label title="${esc(TYPE_HINT[t])}"><input type="checkbox" name="type" value="${t}"${mine.includes(t) ? ' checked' : ''}>${TYPE_LABEL[t]}</label>`).join('')}</div>
           <div class="acct-row"><button type="submit" class="acct-primary">관심 유형 저장</button>${custom ? '<button type="button" class="acct-plain" data-acct="team">팀 공통 설정으로 되돌리기</button>' : ''}</div>
         </fieldset>
       </form>
@@ -394,7 +439,7 @@ function googleSignIn() {
   });
 }
 function finishSignIn(text) {
-  closeDialog();
+  if (mode !== 'setup') closeDialog(); // 첫 안내 창이 이미 떠 있으면 그대로 둔다
   toast(text);
 }
 
@@ -402,7 +447,7 @@ function onSubmit(e) {
   e.preventDefault();
   const form = e.target;
   const kind = form.dataset.form;
-  if (kind === 'watch') {
+  if (kind === 'watch' || kind === 'setup') {
     const types = TYPE_KEYS.filter((t) => form.querySelector(`input[value="${t}"]`).checked);
     draftTypes = types;
     if (!types.length) {
@@ -410,9 +455,18 @@ function onSubmit(e) {
       return paintDialog();
     }
     return run(async () => {
-      const ok = await writePrefs(() => ({ watchTypes: types }), (prefs) => (prefs.watchTypes = types));
+      const ok = await writePrefs(
+        () => ({ watchTypes: types, setup: true }),
+        (prefs) => ((prefs.watchTypes = types), (prefs.setup = true)),
+      );
       if (!ok) return null;
       draftTypes = null;
+      if (kind === 'setup') {
+        closeDialog();
+        toast('관심 유형을 저장했습니다. 내 계정에서 언제든 바꿀 수 있습니다.');
+        reloadIfWatchChanged();
+        return 'close';
+      }
       reloadIfWatchChanged();
       return '관심 유형을 저장했습니다.';
     });
@@ -475,10 +529,20 @@ function onDialogClick(e) {
       return '가입된 이메일이라면 비밀번호를 다시 정하는 메일을 보냈습니다. 메일함을 확인해 주세요.';
     });
   }
+  if (act === 'setup-skip') {
+    draftTypes = null;
+    return run(async () => {
+      const ok = await writePrefs(() => ({ setup: true }), (prefs) => (prefs.setup = true));
+      if (!ok) return null;
+      closeDialog();
+      toast('팀 공통 설정을 씁니다. 내 계정에서 언제든 바꿀 수 있습니다.');
+      return 'close';
+    });
+  }
   if (act === 'team') {
     draftTypes = null;
     return run(async () => {
-      const ok = await writePrefs((fs) => ({ watchTypes: fs.deleteField() }), (prefs) => (prefs.watchTypes = null));
+      const ok = await writePrefs((fs) => ({ watchTypes: fs.deleteField(), setup: true }), (prefs) => ((prefs.watchTypes = null), (prefs.setup = true)));
       if (!ok) return null;
       reloadIfWatchChanged();
       return '팀 공통 설정으로 되돌렸습니다.';

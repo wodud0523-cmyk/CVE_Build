@@ -39,6 +39,7 @@ const [meta, feature, kisa] = await Promise.all(['meta.json', 'featured.json', '
 });
 const archive = { ...meta, feature, notices: kisa.notices.filter((n) => !n.pinned) };
 const first = meta.days.at(-1)?.date || today;
+const KIND_COLORS = ['#477cff', '#996aef', '#19b8ac', '#ff9852', '#5983a8', '#e0567a', '#c9a227', '#3fa7d6', '#7bb662', '#a8745a']; // 옆 메뉴의 관심 유형 점 색
 const watch = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
 const byID = new Map(feature.map((r) => [r.id, r]));
 const daily = new Map();
@@ -299,7 +300,7 @@ function nav() {
     items(
       watch,
       (k, i) =>
-        `<button data-kind="${k}" class="${view === 'home' && $('#kind').value === k ? 'sel' : ''}"><i class="dot" style="--c:${['#477cff', '#996aef', '#19b8ac', '#ff9852', '#5983a8'][i]}"></i>${kinds[k]}<small>${featured.filter((r) => r.ty.includes(k)).length}</small></button>`,
+        `<button data-kind="${k}" class="${view === 'home' && $('#kind').value === k ? 'sel' : ''}"><i class="dot" style="--c:${KIND_COLORS[i % KIND_COLORS.length]}"></i>${kinds[k]}<small>${featured.filter((r) => r.ty.includes(k)).length}</small></button>`,
     );
 }
 const logo = (r) => {

@@ -54,6 +54,13 @@
 .acct-dialog .acct-checks label, .acct-dialog .acct-switch { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; font-size: 15px; font-weight: 400; cursor: pointer; }
 .acct-dialog input[type='checkbox'] { width: 20px; height: 20px; margin: 0; accent-color: var(--a-accent); flex: none; }
 .acct-switch { margin-top: 8px !important; } .acct-switch small { color: var(--a-ink2); }
+.acct-types { display: grid; gap: 2px; margin: 12px 0 14px; }
+.acct-dialog .acct-types label { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 5px 8px; border-radius: 8px; font-weight: 400; cursor: pointer; }
+.acct-dialog .acct-types label:hover { background: var(--a-soft); }
+.acct-dialog .acct-types input { margin-top: 2px; }
+.acct-types span { display: flex; flex-direction: column; min-width: 0; } .acct-types b { font-size: 15px; font-weight: 600; color: var(--a-ink); } .acct-types small { font-size: 13px; color: var(--a-ink2); line-height: 1.4; }
+.acct-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.acct-setup fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .acct-row { display: flex; flex-wrap: wrap; gap: 8px; } .acct-row.end { justify-content: flex-end; margin-top: 16px; }
 
 /* 짧은 안내 */
