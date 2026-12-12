@@ -27,17 +27,19 @@ const state = {
 let meta, watchTypes, notices = new Map(), records = [], shown = [];
 const cache = new Map();
 
+renderHeader('전체 목록');
 init().catch(showError);
 
 async function init() {
   let kisa;
   [meta, kisa] = await Promise.all([loadJson('meta.json'), loadJson('kisa.json')]);
-  renderHeader(view.nav, meta, state);
+  renderHeader('전체 목록', meta, state);
   watchTypes = meta.config.watchTypes;
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   document.title = `${view.title} · 취약점 상황판`;
   $('#title').textContent = view.title;
   $('#lead').textContent = view.lead;
+  $('#tabs').innerHTML = ['all', 'watch', 'unscored'].map((k) => `<a href="list.html?view=${k}"${k === viewKey ? ' class="on" aria-current="page"' : ''}>${VIEWS[k].nav}</a>`).join('');
   renderFilters();
   await load();
   $('#filters').addEventListener('input', onInput);

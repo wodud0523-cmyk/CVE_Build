@@ -85,36 +85,32 @@ export function tierReasons(r) {
 
 // ---- 머리글 ----
 const NAV = [
-  ['board.html', '오늘'],
-  ['list.html?view=watch', '관심 유형'],
-  ['list.html?view=all', '전체 보기'],
-  ['list.html?view=unscored', '미평가'],
-  ['report.html', '보고서'],
+  ['index.html', '찾아보기'],
+  ['board.html', '상황판'],
+  ['list.html?view=all', '전체 목록'],
+  ['report.html', '일일 리포트'],
 ];
+// 데이터를 받기 전에도(meta 없이) 먼저 그려서 메뉴가 바로 보이고 화면이 밀리지 않게 한다.
 export function renderHeader(active, meta, listState) {
   const el = $('#top');
   const src = meta?.sources || {};
   const names = { cve: 'CVE', kev: 'CISA', kisa: 'KISA' };
-  const dots = Object.keys(names)
-    .map((k) => `<span class="src ${src[k]?.ok ? 'ok' : 'bad'}" title="${names[k]} ${src[k]?.ok ? '정상 수집' : `수집 실패 (마지막 성공 ${fmtDateTime(src[k]?.lastOk)})`}"><i></i>${names[k]}</span>`)
+  const bad = Object.keys(names)
+    .filter((k) => src[k] && !src[k].ok)
+    .map((k) => `<span class="src" title="마지막 성공 ${fmtDateTime(src[k].lastOk)}"><i></i>${names[k]} 수집 실패</span>`)
     .join('');
-  el.innerHTML = `
-    <a class="logo" href="board.html"><i></i>취약점 상황판</a>
-    <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
-    <a class="find-link" href="index.html" title="쓰는 제품 이름으로 찾아보기">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>찾아보기</span>
-    </a>
-    <button type="button" class="design-switch" title="새 디자인으로 보기">
-      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14M8 9h10"/>
-      </svg>디자인 변경
-    </button>
-    <div class="meta">${dots}<span>마지막 갱신 ${meta ? fmtDateTime(meta.updatedAt) : '-'}</span></div>`;
+  el.innerHTML = `<div class="in">
+    <a class="brand dh" href="index.html"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></i>취약점 찾아보기</a>
+    <nav class="nav" aria-label="주 메뉴">${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    <p class="upd">${meta ? `<span><b>${fmtDateTime(meta.updatedAt)}</b> 갱신</span>${bad}` : '&nbsp;'}</p>
+    <button type="button" class="design-switch" title="대시보드 디자인으로 보기">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1"/><path d="M8 3v14M8 9h10"/></svg>디자인 변경
+    </button></div>`;
   // 목록 필터는 화면을 연 뒤에도 바뀌므로 클릭할 때 주소를 읽는다.
   $('.design-switch', el).onclick = () => {
     const target = new URL('dashboard.html', location.href);
-    target.search = location.search;
-    if (active === '보고서') target.searchParams.set('view', 'report');
+    if (active !== '찾아보기') target.search = location.search; // 찾아보기의 조건(회사 등)은 대시보드에 없는 것이라 넘기지 않는다
+    if (active === '일일 리포트') target.searchParams.set('view', 'report');
     if (listState) {
       // 기본값은 목록 주소에 생략되므로 실제 선택값으로 전달한다.
       target.searchParams.set('view', listState.view);
@@ -127,6 +123,7 @@ export function renderHeader(active, meta, listState) {
 
 export function showError(err) {
   console.error(err);
+  if (!$('#top')?.innerHTML) renderHeader('');
   const main = $('main') || document.body;
   main.innerHTML = `<div class="empty"><b>데이터를 불러오지 못했습니다.</b><br>아직 첫 수집이 끝나지 않았거나 일시적인 오류일 수 있습니다. 잠시 뒤 새로 고쳐 주세요.<br><small>${esc(err.message || err)}</small></div>`;
 }

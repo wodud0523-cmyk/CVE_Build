@@ -6,12 +6,13 @@ const params = new URLSearchParams(location.search);
 const state = { watchOnly: params.get('watch') === '1', type: params.get('type') || null, expanded: new Set() };
 let meta, kisa, notices, watchTypes, items, byId;
 
+renderHeader('상황판');
 init().catch(showError);
 
 async function init() {
   let featured;
   [meta, featured, kisa] = await Promise.all([loadJson('meta.json'), loadJson('featured.json'), loadJson('kisa.json')]);
-  renderHeader('오늘', meta);
+  renderHeader('상황판', meta);
   watchTypes = meta.config.watchTypes;
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   const from = dayOffset(kstDay(), -(meta.config.featuredWindowDays - 1));
@@ -79,6 +80,7 @@ function renderThreat() {
   const t = meta.threat;
   const labels = ['평시', '관심', '경계', '심각'];
   const a = meta.kisaAlert;
+  $('#threat').dataset.step = t.step;
   $('#threat').innerHTML = `
     <h2 class="lab">오늘의 위협 수준 <small>최근 24시간 기준</small></h2>
     <div class="level s${t.step}">${t.label}</div>
@@ -104,9 +106,9 @@ function renderTiers(from) {
 function renderWatch() {
   const n = items.filter((r) => isWatch(r, watchTypes)).length;
   $('#watch').innerHTML = `
-    <h2 class="lab">관심 유형 <small>${n}건 해당</small></h2>
-    ${watchTypes.map((t) => `<button class="wt${state.type === t ? ' on' : ''}" data-act="type" data-type="${t}" aria-pressed="${state.type === t}"><span>${TYPE[t]}</span><b>${items.filter((r) => r.ty.includes(t)).length}</b></button>`).join('')}
-    <button class="btn${state.watchOnly ? ' on' : ''}" data-act="watch" aria-pressed="${state.watchOnly}">${state.watchOnly ? '★ 관심 유형만 보는 중' : '☆ 관심 유형만 모아 보기'}</button>`;
+    <div class="watch-head"><h2 class="lab">관심 유형 <small>${n}건 해당 · 고르면 레이더와 목록이 그 유형만 남습니다</small></h2>
+    <button class="btn${state.watchOnly ? ' on' : ''}" data-act="watch" aria-pressed="${state.watchOnly}">${state.watchOnly ? '★ 관심 유형만 보는 중' : '☆ 관심 유형만 모아 보기'}</button></div>
+    <div class="wts">${watchTypes.map((t) => `<button class="wt${state.type === t ? ' on' : ''}" data-act="type" data-type="${t}" aria-pressed="${state.type === t}"><span>${TYPE[t]}</span><b>${items.filter((r) => r.ty.includes(t)).length}</b></button>`).join('')}</div>`;
 }
 
 // ---------- 레이더 ----------
@@ -162,29 +164,30 @@ function renderRadar() {
     return { r, x: best.x, y: best.y };
   });
 
-  const ring = [4, 3, 2, 1].map((t) => `<circle cx="${cx}" cy="${cy}" r="${R[t]}" fill="none" stroke="${t === 1 ? '#5a2426' : '#252c35'}" stroke-width="1.2"/>`).join('');
-  const ringLabel = [1, 2, 3, 4].map((t) => `<text class="ring" x="${cx}" y="${cy - R[t] + 15}" fill="var(--t${t}-ink)" font-size="12.5" font-weight="700" text-anchor="middle">${TIER[t].label}</text>`).join('');
+  const ring = [4, 3, 2, 1].map((t) => `<circle cx="${cx}" cy="${cy}" r="${R[t]}" fill="none" stroke="${t === 1 ? 'var(--danger)' : 'var(--edge)'}" stroke-width="1.5"/>`).join('');
+  const ringLabel = [1, 2, 3, 4].map((t) => `<text class="ring" x="${cx}"  y="${cy - R[t] + 19}" fill="var(--t${t}-ink)" font-size="17" font-weight="700" text-anchor="middle">${TIER[t].label}</text>`).join('');
   const spokes = sectors
     .map((s, i) => {
       const a = start[i], am = a + span[i] / 2;
-      const lx = cx + (R[4] + 12) * Math.cos(am), ly = cy + (R[4] + 12) * Math.sin(am);
+      const lx = cx + (R[4] + 14) * Math.cos(am), ly = cy + (R[4] + 14) * Math.sin(am);
       const anchor = Math.cos(am) > 0.3 ? 'start' : Math.cos(am) < -0.3 ? 'end' : 'middle';
       const max = anchor === 'middle' ? 18 : 9;
-      const label = s.length > max ? `${s.slice(0, max - 1)}…` : s;
-      return `<line x1="${cx}" y1="${cy}" x2="${(cx + R[4] * Math.cos(a)).toFixed(1)}" y2="${(cy + R[4] * Math.sin(a)).toFixed(1)}" stroke="#1d232b"/>
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#9aa3ad" font-size="13" text-anchor="${anchor}" dominant-baseline="middle"><title>${esc(s)}</title>${esc(label)}</text>`;
+      const name = s.replace(/_/g, ' ');
+      const label = name.length > max ? `${name.slice(0, max - 1)}…` : name;
+      return `<line x1="${cx}" y1="${cy}" x2="${(cx + R[4] * Math.cos(a)).toFixed(1)}" y2="${(cy + R[4] * Math.sin(a)).toFixed(1)}" stroke="var(--line)" stroke-width="1.5"/>
+        <text class="nm" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--ink-2)" font-size="18" text-anchor="${anchor}" dominant-baseline="middle"><title>${esc(name)}</title>${esc(label)}</text>
+        <text class="no" x="${(cx + (R[4] + 20) * Math.cos(am)).toFixed(1)}" y="${(cy + (R[4] + 20) * Math.sin(am)).toFixed(1)}" fill="var(--ink)" font-size="30" font-weight="700" text-anchor="middle" dominant-baseline="middle">${i + 1}</text>`;
     })
     .join('');
   const marks = dots
     .sort((a, b) => b.r.tier - a.r.tier)
     .map(({ r, x, y }) => {
       const s = SIZE[r.tier];
-      const halo = r.tier === 1 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s + 5}" fill="var(--t1)" opacity=".22"/>` : '';
       // 최근 24시간 신규: 긴급은 깜빡이는 고리, 나머지는 얇은 고리
       const fresh = !isNew(r) ? '' : r.tier === 1
         ? `<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s + 7}" fill="none" stroke="var(--t1)" stroke-width="1.5"/>`
-        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s + 3.5}" fill="none" stroke="${COLOR[r.tier]}" stroke-width="1" opacity=".55"/>`;
-      return `<g class="dot${visible(r) ? '' : ' dim'}" data-id="${r.id}">${halo}${fresh}<circle class="core" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="${COLOR[r.tier]}" stroke="#0e1115" stroke-width="1.5" opacity="${r.tier >= 3 ? 0.85 : 1}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(s + 4, 9)}" fill="transparent"/></g>`;
+        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s + 3.5}" fill="none" stroke="${COLOR[r.tier]}" stroke-width="1.5"/>`;
+      return `<g class="dot${visible(r) ? '' : ' dim'}" data-id="${r.id}">${fresh}<circle class="core" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="${COLOR[r.tier]}" stroke="var(--card)" stroke-width="1.5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(s + 4, 9)}" fill="transparent"/></g>`;
     })
     .join('');
 
@@ -192,9 +195,9 @@ function renderRadar() {
   el.innerHTML = `
     <h2 class="lab">위협 레이더 <small>최근 ${meta.config.featuredWindowDays}일 · 중심에 가까울수록 위험</small></h2>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="등급과 벤더별 취약점 분포. 같은 내용이 오른쪽 목록에 있습니다.">
-      <defs><radialGradient id="rg"><stop offset="0" stop-color="#dc3c3d" stop-opacity=".22"/><stop offset=".3" stop-color="#f18a59" stop-opacity=".06"/><stop offset="1" stop-color="#0b0d10" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="${cx}" cy="${cy}" r="${R[4]}" fill="url(#rg)"/>${ring}${spokes}${marks}${ringLabel}
+      <circle cx="${cx}" cy="${cy}" r="${R[1]}" fill="var(--zone)"/>${ring}${spokes}${marks}${ringLabel}
     </svg>
+    <ol class="legend" aria-label="방향별 벤더">${sectors.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s.replace(/_/g, ' '))}</span><small>${share[i]}건</small></li>`).join('')}</ol>
     <p class="foot">점 하나 = 취약점 1건 · 방향 = 벤더 · 고리가 둘린 점 = 최근 24시간 신규 · 점을 누르면 상세 정보</p>
     <div class="tip" role="status"></div>`;
 

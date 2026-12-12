@@ -1,5 +1,5 @@
 // 찾아보기 화면: 쓰는 제품 이름으로 최근 주요 취약점을 찾는다. 대상은 메인(오늘) 화면과 같다.
-import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, fmtDateTime, titleOf, vendorOf, scoreText, showError, openDetail } from './common.js';
+import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, vendorOf, scoreText, renderHeader, showError, openDetail } from './common.js';
 
 const DAY = 864e5;
 const GROUP_LIMIT = 8;
@@ -23,6 +23,7 @@ const state = { q: params.get('q') || '', type: params.get('type') || '', vendor
 let meta, notices, watchTypes, items, byId, today, windowDays;
 let statusTimer;
 
+renderHeader('찾아보기');
 init().catch(showError);
 
 async function init() {
@@ -39,7 +40,8 @@ async function init() {
   if (!TYPE[state.type]) state.type = '';
   if (!items.some((r) => r._vendor === state.vendor)) state.vendor = '';
 
-  renderHeader();
+  renderHeader('찾아보기', meta);
+  $('#sub').textContent = `이름을 몇 글자만 입력하면 최근 ${windowDays}일 주요 취약점 ${items.length}건에서 바로 찾아드립니다.`;
   renderExamples();
   renderTypes();
   renderVendors();
@@ -111,13 +113,6 @@ function dueLabel(due) {
 const listUrl = (q) => `list.html?view=all&days=7&tier=1,2,3,4,5${q ? `&q=${encodeURIComponent(q)}` : ''}`;
 
 // ---- 그리기 ----
-function renderHeader() {
-  const names = { cve: 'CVE', kev: 'CISA', kisa: 'KISA' };
-  const bad = Object.keys(names).filter((k) => meta.sources?.[k] && !meta.sources[k].ok);
-  $('#upd').innerHTML = `<span><b>${fmtDateTime(meta.updatedAt)}</b> 갱신 · 지난 ${windowDays}일 ${items.length}건</span>${bad.map((k) => `<span class="src bad" title="마지막 성공 ${fmtDateTime(meta.sources[k].lastOk)}"><i></i>${names[k]} 수집 실패</span>`).join('')}`;
-  $('#sub').textContent = `이름을 몇 글자만 입력하면 최근 ${windowDays}일 주요 취약점 ${items.length}건에서 바로 찾아드립니다.`;
-}
-
 function renderExamples() {
   // 지금 데이터에 실제로 있는 제품 이름과 긴급 CVE 번호를 예시로 쓴다.
   const { groups } = search({ q: '', type: '', vendor: '' });

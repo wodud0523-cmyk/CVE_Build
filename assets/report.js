@@ -6,11 +6,12 @@ const asked = new URLSearchParams(location.search).get('date');
 const date = /^\d{4}-\d{2}-\d{2}$/.test(asked || '') && asked <= today ? asked : today;
 let items = [], notices = new Map(), watchTypes = [];
 
+renderHeader('일일 리포트');
 init().catch(showError);
 
 async function init() {
   const [meta, featured, kisa] = await Promise.all([loadJson('meta.json'), loadJson('featured.json'), loadJson('kisa.json')]);
-  renderHeader('보고서', meta);
+  renderHeader('일일 리포트', meta);
   watchTypes = meta.config.watchTypes;
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   document.title = `취약점 일일 브리핑 ${date}`;
