@@ -51,7 +51,6 @@ body { font-size: 16px; }
 /* 레이더 */
 .radar { position: relative; display: flex; flex-direction: column; }
 .radar svg { width: 100%; flex: 1; min-height: 0; max-height: 78vh; display: block; overflow: visible; }
-.radar .foot { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
 .dot { cursor: pointer; transition: opacity .15s; } .dot.dim { opacity: .15; pointer-events: none; }
 .dot:hover .core, .dot.hl .core { stroke: var(--accent); stroke-width: 3; }
 .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }

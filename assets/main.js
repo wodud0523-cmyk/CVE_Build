@@ -198,7 +198,6 @@ function renderRadar() {
       <circle cx="${cx}" cy="${cy}" r="${R[1]}" fill="var(--zone)"/>${ring}${spokes}${marks}${ringLabel}
     </svg>
     <ol class="legend" aria-label="방향별 벤더">${sectors.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s.replace(/_/g, ' '))}</span><small>${share[i]}건</small></li>`).join('')}</ol>
-    <p class="foot">점 하나 = 취약점 1건 · 방향 = 벤더 · 고리가 둘린 점 = 최근 24시간 신규 · 점을 누르면 상세 정보</p>
     <div class="tip" role="status"></div>`;
 
   const tip = $('.tip', el);
