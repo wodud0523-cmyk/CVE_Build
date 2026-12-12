@@ -101,6 +101,9 @@ export function renderHeader(active, meta, listState) {
   el.innerHTML = `
     <a class="logo" href="index.html"><i></i>취약점 상황판</a>
     <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    <a class="find-link" href="find.html" title="쓰는 제품 이름으로 찾아보기">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>찾아보기</span>
+    </a>
     <button type="button" class="design-switch" title="새 디자인으로 보기">
       <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14M8 9h10"/>
