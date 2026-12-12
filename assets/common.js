@@ -91,7 +91,7 @@ const NAV = [
   ['list.html?view=unscored', '미평가'],
   ['report.html', '보고서'],
 ];
-export function renderHeader(active, meta) {
+export function renderHeader(active, meta, listState) {
   const el = $('#top');
   const src = meta?.sources || {};
   const names = { cve: 'CVE', kev: 'CISA', kisa: 'KISA' };
@@ -101,7 +101,25 @@ export function renderHeader(active, meta) {
   el.innerHTML = `
     <a class="logo" href="index.html"><i></i>취약점 상황판</a>
     <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    <button type="button" class="design-switch" title="새 디자인으로 보기">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14M8 9h10"/>
+      </svg>디자인 변경
+    </button>
     <div class="meta">${dots}<span>마지막 갱신 ${meta ? fmtDateTime(meta.updatedAt) : '-'}</span></div>`;
+  // 목록 필터는 화면을 연 뒤에도 바뀌므로 클릭할 때 주소를 읽는다.
+  $('.design-switch', el).onclick = () => {
+    const target = new URL('dashboard.html', location.href);
+    target.search = location.search;
+    if (active === '보고서') target.searchParams.set('view', 'report');
+    if (listState) {
+      // 기본값은 목록 주소에 생략되므로 실제 선택값으로 전달한다.
+      target.searchParams.set('view', listState.view);
+      target.searchParams.set('days', listState.days);
+      target.searchParams.set('tier', listState.tier.join(','));
+    }
+    location.assign(target);
+  };
 }
 
 export function showError(err) {

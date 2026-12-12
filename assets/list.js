@@ -14,6 +14,7 @@ const viewKey = VIEWS[q.get('view')] ? q.get('view') : 'all';
 const view = VIEWS[viewKey];
 const list = (v) => (v ? v.split(',').filter(Boolean) : []);
 const state = {
+  view: viewKey,
   days: Number(q.get('days')) || view.days,
   tier: q.has('tier') ? list(q.get('tier')).map(Number) : [...view.tier],
   type: list(q.get('type')),
@@ -31,7 +32,7 @@ init().catch(showError);
 async function init() {
   let kisa;
   [meta, kisa] = await Promise.all([loadJson('meta.json'), loadJson('kisa.json')]);
-  renderHeader(view.nav, meta);
+  renderHeader(view.nav, meta, state);
   watchTypes = meta.config.watchTypes;
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   document.title = `${view.title} · 취약점 상황판`;
