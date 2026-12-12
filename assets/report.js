@@ -28,7 +28,7 @@ async function init() {
   const noticeLink = (n) => `<a href="https://www.boho.or.kr/kr/bbs/view.do?bbsId=B0000133&menuNo=205020&nttId=${n.id}" target="_blank" rel="noopener">${esc(n.title)}</a>`;
   const oldest = meta.days.at(-1)?.date || date;
   // 제목은 실제 링크라서 키보드로도 닿는다. 그냥 누르면 상세 창이 열리고, 새 탭으로 열면 메인 화면의 같은 취약점으로 간다.
-  const open = (r) => `<a class="open" href="index.html#${r.id}">${esc(titleOf(r))}</a>`;
+  const open = (r) => `<a class="open" href="board.html#${r.id}">${esc(titleOf(r))}</a>`;
 
   $('#paper').innerHTML = `
     <div class="mast"><h1>취약점 일일 브리핑</h1><p>${fmtLongDay(date)}<br>CVE · CISA KEV · KISA 보안공지 종합</p></div>

@@ -85,7 +85,7 @@ export function tierReasons(r) {
 
 // ---- 머리글 ----
 const NAV = [
-  ['index.html', '오늘'],
+  ['board.html', '오늘'],
   ['list.html?view=watch', '관심 유형'],
   ['list.html?view=all', '전체 보기'],
   ['list.html?view=unscored', '미평가'],
@@ -99,9 +99,9 @@ export function renderHeader(active, meta, listState) {
     .map((k) => `<span class="src ${src[k]?.ok ? 'ok' : 'bad'}" title="${names[k]} ${src[k]?.ok ? '정상 수집' : `수집 실패 (마지막 성공 ${fmtDateTime(src[k]?.lastOk)})`}"><i></i>${names[k]}</span>`)
     .join('');
   el.innerHTML = `
-    <a class="logo" href="index.html"><i></i>취약점 상황판</a>
+    <a class="logo" href="board.html"><i></i>취약점 상황판</a>
     <nav>${NAV.map(([href, label]) => `<a href="${href}"${label === active ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
-    <a class="find-link" href="find.html" title="쓰는 제품 이름으로 찾아보기">
+    <a class="find-link" href="index.html" title="쓰는 제품 이름으로 찾아보기">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>찾아보기</span>
     </a>
     <button type="button" class="design-switch" title="새 디자인으로 보기">

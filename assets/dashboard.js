@@ -30,7 +30,7 @@ const displayDay =
   dayOffset(requestedDate, 0) === requestedDate
     ? requestedDate
     : today;
-const fallback = isReport ? 'report.html?date=' + displayDay : 'index.html';
+const fallback = isReport ? 'report.html?date=' + displayDay : 'board.html';
 const [meta, feature, kisa] = await Promise.all(['meta.json', 'featured.json', 'kisa.json'].map(loadJson)).catch((err) => {
   $('#loading').innerHTML = '데이터를 불러올 수 없습니다. <a href="' + fallback + '">기존 디자인으로 돌아가기</a>';
   throw err;
@@ -716,7 +716,7 @@ function switchDesign() {
   }
   if ($('#kind').value) q.set('type', $('#kind').value);
   for (const key of extraFilters.keys()) q.set(key, '1');
-  location.assign((list ? 'list.html' : 'index.html') + (q.size ? '?' + q : ''));
+  location.assign((list ? 'list.html' : 'board.html') + (q.size ? '?' + q : ''));
 }
 function setup() {
   $('#loading').hidden = true;
