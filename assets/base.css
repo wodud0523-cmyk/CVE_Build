@@ -31,7 +31,6 @@ code { font-family: inherit; }
 /* 머리글 */
 .top { background: var(--card); border-bottom: 2px solid var(--ink); min-height: 66px; }
 .top .in { max-width: 1160px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; align-items: center; gap: 0 28px; flex-wrap: wrap; }
-.top.wide .in { max-width: 1680px; padding: 0 24px; }
 .brand { font-size: 25px; display: flex; align-items: center; gap: 10px; min-height: 44px; white-space: nowrap; }
 .brand i { width: 26px; height: 26px; background: var(--accent); display: grid; place-items: center; color: #fff; }
 .nav { display: flex; gap: 4px; }
@@ -95,7 +94,7 @@ code { font-family: inherit; }
 }
 @media (max-width: 600px) {
   body { font-size: 16.5px; }
-  .top .in, .top.wide .in { padding: 0 16px; min-height: 58px; gap: 0 12px; } .brand { font-size: 22px; }
+  .top .in { padding: 0 16px; min-height: 58px; gap: 0 12px; } .brand { font-size: 22px; }
   .nav { order: 3; width: calc(100% + 16px); margin: 0 -8px; overflow-x: auto; } .nav a { padding: 0 10px; font-size: 15.5px; }
   .upd { order: 4; font-size: 14px; }
   .band { padding: 24px 16px 24px; } .band h1 { font-size: 34px; } .band p { font-size: 16.5px; }

@@ -1,104 +1,110 @@
-/* 상황판 화면. 바탕(글꼴·색·머리글·상세 창)은 base.css에 있다. */
+/* 상황판 화면. 바탕(글꼴·색·머리글·상세 창)은 base.css에 있다.
+   폭은 다른 화면과 같은 1160. 위에서부터 위협 수준 띠 → 등급별 건수 → (레이더 | 목록) → KISA 공지. */
 :root { --t1-ink: var(--danger-ink); --t2-ink: var(--ink); --t3-ink: var(--ink-2); --t4-ink: var(--ink-2); --zone: #fee2e2; }
 body { font-size: 16px; }
-.dash { max-width: 1680px; margin: 0 auto; padding: 20px 24px 40px; }
-.grid { display: grid; grid-template-columns: 320px minmax(420px, 1fr) minmax(380px, 480px); gap: 20px; align-items: start; }
-.grid > * { min-width: 0; }
-.col-left { display: flex; flex-direction: column; gap: 20px; }
-/* 넓은 화면: 한 화면 높이에 맞추되, 왼쪽 카드가 그보다 길면 줄 높이가 따라 늘어난다(고정 높이면 아래 KISA 공지를 덮는다).
-   레이더와 목록은 줄 높이를 정하는 데 끼지 않고(contain: size) 정해진 높이를 채우기만 한다. */
-@media (min-width: 1181px) { .grid { min-height: calc(100vh - 66px - 40px); align-items: stretch; } .col-mid, .feed { contain: size; } .feed { overflow-y: auto; padding-right: 4px; } }
-.col-mid { display: flex; flex-direction: column; gap: 20px; } .col-mid .radar { flex: 1; min-height: 0; }
-/* 중간 폭: 레이더와 관심 유형을 위에 가로로 길게, 그 아래 왼쪽 카드와 목록을 나란히 */
-@media (max-width: 1180px) { .grid { grid-template-columns: 1fr 1fr; } .col-mid { grid-column: 1 / -1; order: -1; } }
-/* 좁은 폭: 위협 수준 → 레이더 → 관심 유형 → 등급별 → 목록 순서 */
-@media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; gap: 16px; } .dash { padding: 16px 16px 32px; }
-  .col-left, .col-mid { display: contents; }
-  #threat { order: 1; } #radar { order: 2; } #watch { order: 3; } #tiers { order: 4; } #feed { order: 5; }
-}
+.wrap { max-width: 1160px; margin: 0 auto; padding: 24px 32px 48px; }
 
 .lab { font: 400 22px/1.25 var(--head); display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .lab small { font: 400 14px/1.4 var(--body); color: var(--ink-2); }
 .lab small a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-/* 위협 수준: 단계가 오를수록 파랑 → 짙은 남색 → 빨강 */
-#threat { background: var(--accent); color: #fff; }
+/* 위협 수준 띠: 단계가 오를수록 파랑 → 짙은 남색 → 빨강 */
+#threat { padding: 16px 0; }
 #threat[data-step='2'] { background: var(--ink); } #threat[data-step='3'] { background: var(--danger); }
-#threat .lab small { color: #fff; }
-#threat :focus-visible { outline-color: #fff; }
-.level { font: 400 68px/1.05 var(--head); }
-.steps { display: flex; gap: 6px; margin: 12px 0 6px; } .steps i { flex: 1; height: 12px; border-radius: 2px; background: rgb(255 255 255 / .3); } .steps i.on { background: #fff; }
-.stepl { display: flex; justify-content: space-between; font-size: 14px; } .stepl b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.why { margin-top: 12px; font-size: 15.5px; }
-.official { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .45); font-size: 14.5px; }
-.official a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; font-size: 16px; }
+#threat .in { max-width: 1160px; padding: 0 32px; display: grid; grid-template-columns: auto auto 300px minmax(0, 1fr); gap: 8px 24px; align-items: center; }
+#threat .k { font: 400 19px/1.3 var(--head); }
+#threat .lv { font: 400 52px/1 var(--head); margin: 0; }
+.steps { display: flex; gap: 6px; margin-bottom: 6px; } .steps i { flex: 1; height: 12px; border-radius: 2px; background: rgb(255 255 255 / .3); } .steps i.on { background: #fff; }
+.stepl { display: flex; justify-content: space-between; font-size: 14px; line-height: 1.4; } .stepl b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+#threat .why { font-size: 16.5px; line-height: 1.5; margin: 0; max-width: none; }
+#threat .why small { display: block; font-size: 14px; margin-top: 2px; }
+#threat .why a { display: inline-block; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
 
-/* 등급별 · 관심 유형 */
-.tr { display: grid; grid-template-columns: 44px 1fr 36px; align-items: center; gap: 10px; padding: 6px 0; }
-.tr .n { font-weight: 700; } .tr .v { text-align: right; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
-.bar { height: 14px; border-radius: 2px; background: var(--muted); overflow: hidden; } .bar i { display: block; height: 100%; min-width: 3px; }
-.sub { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; display: flex; flex-direction: column; }
-.sub a { display: flex; align-items: center; min-height: 36px; color: var(--accent); font-weight: 700; } .sub a:hover { text-decoration: underline; }
-#watch { container-type: inline-size; }
-.watch-head { display: flex; align-items: flex-start; gap: 8px 16px; flex-wrap: wrap; } .watch-head .lab { flex: 1 1 240px; } .watch-head .btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
-.wts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-@container (min-width: 460px) { .wts { grid-template-columns: repeat(4, 1fr); } }
-.wt { display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: 64px; padding: 6px 12px; border: 2px solid var(--edge); border-radius: 2px; text-align: left; font-weight: 700; font-size: 15px; line-height: 1.35; }
-.wt:hover { border-color: var(--ink); background: var(--muted); } .wt.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-.wt b { font-size: 20px; font-variant-numeric: tabular-nums; }
+/* 등급별 건수: 누르면 아래 목록의 그 등급으로 간다 */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 2px solid var(--ink); border-left-width: 8px; border-radius: 4px; padding: 8px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; text-align: left; min-height: 76px; }
+button.stat:hover { background: var(--muted); }
+.stat span { font-weight: 800; font-size: 17px; } .stat b { grid-row: span 2; font: 400 48px/1 var(--head); } .stat small { font-size: 14px; color: var(--ink-2); line-height: 1.35; }
+.stat.t1 { border-left-color: var(--t1); } .stat.t1 b, .stat.t1 span { color: var(--danger-ink); } .stat.t3 { border-left-color: var(--t3); } .stat.t4 { border-left-color: var(--t4); }
+.stat.zero b { color: var(--ink-2); }
+
+/* 레이더 | 목록 */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 28px; align-items: start; margin-top: 24px; }
+.cols > * { min-width: 0; }
+@media (min-height: 820px) { .side { position: sticky; top: 16px; } }
 
 /* 레이더 */
-.radar { position: relative; display: flex; flex-direction: column; }
-.radar svg { width: 100%; flex: 1; min-height: 0; max-height: 78vh; display: block; overflow: visible; }
+.radar { position: relative; }
+.rh { display: flex; align-items: flex-start; gap: 10px; } .rh .lab { margin-right: auto; } .rh .btn { min-height: 40px; padding: 0 12px; font-size: 15px; flex: none; }
+.radar svg { width: 100%; display: block; overflow: visible; margin: 0 auto; max-width: 640px; } .radar svg.compact { max-width: 440px; }
+.radar text { font-family: var(--body); }
+.radar text.ring { paint-order: stroke; stroke: var(--card); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+.radar text.nm { fill: var(--ink); pointer-events: none; } .radar text.nm .s, .radar text.nm.zero { fill: var(--ink-2); }
 .dot { cursor: pointer; transition: opacity .15s; } .dot.dim { opacity: .15; pointer-events: none; }
 .dot:hover .core, .dot.hl .core { stroke: var(--accent); stroke-width: 3; }
 .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }
 @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .5; } }
-.radar text { font-family: var(--body); } .radar text.no { display: none; }
-/* 좁은 화면에서는 방향 이름 대신 번호를 쓰고, 이름은 아래 범례에 적는다. */
-.legend { display: none; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 8px; font-size: 15px; }
-.legend li { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .legend b { flex: none; width: 16px; text-align: center; } .legend span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .legend small { margin-left: auto; color: var(--ink-2); font-size: 14px; white-space: nowrap; }
-.radar text.ring { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; pointer-events: none; }
 .tip { position: absolute; pointer-events: none; z-index: 5; max-width: 320px; background: var(--card); border: 2px solid var(--ink); border-radius: 4px; padding: 8px 12px; font-size: 14px; display: none; }
 .tip b { display: block; font-size: 15px; margin-top: 2px; } .tip small { color: var(--ink-2); }
+/* 표로 보기 */
+.rt { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.rt caption { caption-side: bottom; text-align: left; font-size: 14px; color: var(--ink-2); padding-top: 8px; }
+.rt th, .rt td { padding: 9px 8px; border-top: 1px solid var(--line); text-align: right; }
+.rt thead th { border-top: 0; border-bottom: 2px solid var(--ink); font-size: 15px; white-space: nowrap; } .rt th:first-child { text-align: left; }
+.rt tbody th { font-weight: 700; } .rt tbody th small { font-weight: 400; font-size: 14px; color: var(--ink-2); margin-left: 4px; }
+.rt td { font-weight: 700; } .rt td.z { font-weight: 400; color: var(--ink-2); } .rt td.c1 { color: var(--danger-ink); } .rt td.sum { border-left: 1px solid var(--line); }
+
+/* 공격 방식 */
+#watch { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wt { display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: 64px; padding: 6px 12px; border: 2px solid var(--edge); border-radius: 2px; text-align: left; font-weight: 700; font-size: 15px; line-height: 1.35; }
+.wt:hover { border-color: var(--ink); background: var(--muted); } .wt.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.wt b { font-size: 20px; font-variant-numeric: tabular-nums; }
 
 /* 목록 */
-.feed-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; position: sticky; top: 0; background: var(--bg); padding-bottom: 8px; z-index: 2; }
-.feed-head h2 { font: 400 26px/1.2 var(--head); margin-right: auto; } .feed-head h2 small { font: 400 14.5px var(--body); color: var(--ink-2); margin-left: 8px; }
+.feed-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.feed-head h2 { font: 400 26px/1.2 var(--head); flex: 1 1 200px; min-width: 0; } .feed-head h2 small { display: block; font: 400 14.5px/1.45 var(--body); color: var(--ink-2); margin-top: 2px; }
 .feed-head .btn { min-height: 40px; padding: 0 14px; }
-.sec { display: flex; align-items: baseline; gap: 8px; font: 400 21px/1.2 var(--head); margin: 20px 0 8px; }
-.sec:first-of-type { margin-top: 0; } .sec i { width: 12px; height: 12px; border-radius: 2px; align-self: center; } .sec small { font: 400 14px var(--body); color: var(--ink-2); }
-.hero { display: block; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--ink); border-left: 8px solid var(--danger); border-radius: 4px; padding: 12px 14px; margin-bottom: 8px; }
-.hero:hover, .hero.hl { background: var(--muted); }
-.hero .r1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .hero code { font-size: 14.5px; font-weight: 700; color: var(--danger-ink); } .hero .bd { margin-right: 0; }
-.hero .sc { margin-left: auto; font-size: 21px; font-weight: 700; }
-.hero h3 { font-size: 17.5px; font-weight: 800; margin: 6px 0 2px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hero p { margin-bottom: 8px; font-size: 14.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-/* 맨 아래 줄: 왼쪽에 공격 유형, 오른쪽 끝에 공개일 */
-.hero .r3 { display: flex; align-items: flex-end; gap: 10px; } .hero .r3 > span { flex: 1; min-width: 0; }
-.hero time { font-size: 14px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.feed [tabindex='-1']:focus { outline: 0; }
+.sec { display: flex; align-items: baseline; gap: 8px; font: 400 21px/1.2 var(--head); margin: 22px 0 8px; scroll-margin-top: 12px; }
+.sec i { width: 12px; height: 12px; border-radius: 2px; align-self: center; flex: none; } .sec span { white-space: nowrap; } .sec small { font: 400 14px var(--body); color: var(--ink-2); }
+.feed .empty { background: var(--card); border: 2px solid var(--edge); border-radius: 4px; padding: 28px 16px; max-width: none; }
 .rows { background: var(--card); border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .rows.urgent { border-left: 8px solid var(--danger); }
 .row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; min-height: 56px; text-align: left; border-top: 1px solid var(--line); padding: 9px 12px; }
 .row:first-child { border-top: 0; } .row:hover, .row.hl { background: var(--muted); }
+.row:focus-visible, .more:focus-visible { outline-offset: -3px; } /* 상자가 넘치는 부분을 잘라 내므로 초점 테두리는 안쪽에 그린다 */
 .row .sc { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.45; }
 .sc.t1 { color: var(--danger-ink); } .sc.t3, .sc.t4, .sc.t5 { color: var(--ink-2); }
 .row .tt { min-width: 0; } .row .tt > b { display: block; font-size: 16px; font-weight: 700; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .tt > small { display: block; color: var(--ink-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .tt > span { display: block; margin-top: 4px; line-height: 1.9; }
+/* 권고 기한: 지났거나 오늘이면 빨간 바탕, 이틀 안이면 빨간 테두리 */
+.due { display: inline-block; font-weight: 700; font-size: 13.5px; line-height: 1.5; padding: 0 7px; margin-right: 6px; border: 2px solid var(--ink); border-radius: 2px; white-space: nowrap; vertical-align: middle; }
+.due.late { background: var(--danger); border-color: var(--danger); color: #fff; } .due.soon { border-color: var(--danger); color: var(--danger-ink); }
 .more { display: block; width: 100%; min-height: 48px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 700; font-size: 15.5px; text-align: center; }
 .more:hover { background: var(--muted); }
 
-/* KISA 공지 */
-#kisa { margin-top: 20px; }
+/* KISA 공지 · 아래 바로가기 */
+#kisa { margin-top: 28px; }
 .notice { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; align-items: baseline; }
 .notice:first-of-type { border-top: 0; } .notice time { color: var(--ink-2); font-variant-numeric: tabular-nums; } .notice small { color: var(--ink-2); font-size: 14px; white-space: nowrap; }
-.notice a { font-weight: 700; } .notice a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.notice a { display: inline-block; font-weight: 700; padding: 2px 0; } .notice a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; } .links .btn { color: var(--accent); white-space: normal; text-align: left; padding: 8px 16px; }
+
+/* 한 줄로 쌓기: 등급별 건수 → 목록 → 레이더·공격 방식 → KISA 공지 */
+@media (max-width: 1080px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 20px; } .side { position: static; order: 2; }
+  #threat .in { grid-template-columns: auto auto minmax(0, 1fr); } #threat .why { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
-  .level { font-size: 56px; }
-  .radar text.nm { display: none; } .radar text.no { display: block; } .legend { display: grid; } .radar text.ring { font-size: 27px; stroke-width: 9px; }
+  #threat .in { padding: 0 16px; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; } #threat .lv { font-size: 44px; } #threat .meter, #threat .why { grid-column: 1 / -1; min-width: 0; }
+  .wrap { padding: 16px 16px 32px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 8px; } .stat { padding: 8px 12px; min-height: 60px; } .stat b { font-size: 40px; grid-row: auto; } .stat small { display: none; }
+  .cols { gap: 16px; margin-top: 16px; }
+  .rt th, .rt td { padding: 9px 5px; }
+  .wts { grid-template-columns: 1fr 1fr; }
   .notice { grid-template-columns: 48px minmax(0, 1fr); } .notice small { grid-column: 2; }
   .row .tt > b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }

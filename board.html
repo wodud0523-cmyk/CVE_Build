@@ -9,21 +9,24 @@
 <link rel="stylesheet" href="assets/board.css">
 </head>
 <body>
-<header id="top" class="top wide"></header>
+<header id="top" class="top"></header>
 <main class="dash">
   <h1 class="vh">취약점 상황판</h1>
-  <div class="grid">
-    <div class="col-left">
-      <section class="card" id="threat" aria-label="오늘의 위협 수준"></section>
-      <section class="card" id="tiers" aria-label="등급별 건수"></section>
+  <section class="band" id="threat" aria-label="오늘의 위협 수준"></section>
+  <div class="wrap">
+    <section class="stats" id="tiers" aria-label="등급별 건수"></section>
+    <div class="cols">
+      <aside class="side">
+        <div class="card rc">
+          <section class="radar" id="radar" aria-label="위협 레이더"></section>
+          <section id="watch" aria-label="공격 방식으로 좁히기"></section>
+        </div>
+      </aside>
+      <section class="feed" id="feed" aria-label="취약점 목록"></section>
     </div>
-    <div class="col-mid">
-      <section class="card radar" id="radar" aria-label="위협 레이더"></section>
-      <section class="card" id="watch" aria-label="관심 유형"></section>
-    </div>
-    <section class="feed" id="feed" aria-label="취약점 목록"></section>
+    <section class="card" id="kisa" aria-label="KISA 보안공지"></section>
+    <p class="links" id="links"></p>
   </div>
-  <section class="card" id="kisa" aria-label="KISA 보안공지"></section>
 </main>
 <script type="module" src="assets/main.js"></script>
 </body>
