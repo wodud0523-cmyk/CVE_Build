@@ -247,6 +247,9 @@ function renderFeed() {
     ${list.length ? first : '<div class="empty">조건에 맞는 취약점이 없습니다.</div>'}`;
   $('#high').innerHTML = section(2);
   $('#rest').innerHTML = section(3) + section(4);
+  $('.cols').classList.toggle('long', state.expanded.has(1)); // 긴급을 모두 펼친 상태
+  const shown = (sel) => document.querySelectorAll(`${sel} .row`).length;
+  $('.cols').classList.toggle('even', shown('#high') === shown('#rest') && document.querySelectorAll('#rest .rows').length === 1);
 
   for (const box of document.querySelectorAll('.feed')) {
     box.onpointerover = (e) => {
