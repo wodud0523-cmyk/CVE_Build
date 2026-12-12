@@ -1,5 +1,5 @@
 // 보고서: 하루치 내용을 신문 1면처럼 정리한다. 날짜는 주소의 ?date= 로 고정되어 링크로 전달할 수 있고, 인쇄하면 그대로 문서가 된다.
-import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtLongDay, titleOf, descOf, productOf, isWatch, scoreText, renderHeader, showError, openDetail } from './common.js';
+import { effectiveWatchTypes, $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtLongDay, titleOf, descOf, productOf, isWatch, scoreText, renderHeader, showError, openDetail } from './common.js';
 
 const today = kstDay();
 const asked = new URLSearchParams(location.search).get('date');
@@ -12,7 +12,7 @@ init().catch(showError);
 async function init() {
   const [meta, featured, kisa] = await Promise.all([loadJson('meta.json'), loadJson('featured.json'), loadJson('kisa.json')]);
   renderHeader('일일 리포트', meta);
-  watchTypes = meta.config.watchTypes;
+  watchTypes = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   document.title = `취약점 일일 브리핑 ${date}`;
 

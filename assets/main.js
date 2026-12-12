@@ -1,5 +1,5 @@
 // 상황판 화면: 위협 수준 띠, 등급별 건수, 레이더, 공격 방식, 지금 조치할 것과 등급별 목록, KISA 공지.
-import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, productOf, isNew, isWatch, scoreText, badges, typeTags, renderHeader, showError, openDetail } from './common.js';
+import { effectiveWatchTypes, $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, productOf, isNew, isWatch, scoreText, badges, typeTags, renderHeader, showError, openDetail } from './common.js';
 import { layoutRadar, countTable, WIDE, COMPACT } from './radar.js';
 
 const COLOR = { 1: 'var(--t1)', 2: 'var(--t2)', 3: 'var(--t3)', 4: 'var(--t4)' };
@@ -16,7 +16,7 @@ async function init() {
   let featured;
   [meta, featured, kisa] = await Promise.all([loadJson('meta.json'), loadJson('featured.json'), loadJson('kisa.json')]);
   renderHeader('상황판', meta);
-  watchTypes = meta.config.watchTypes;
+  watchTypes = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   const from = dayOffset(kstDay(), -(meta.config.featuredWindowDays - 1));
   // 상황판 대상: 최근 N일 안에 KISA·CISA가 다룬 것. 점수 없는 미평가는 별도 화면에서 본다.

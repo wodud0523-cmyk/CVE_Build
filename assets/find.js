@@ -1,5 +1,5 @@
 // 찾아보기 화면: 쓰는 제품 이름으로 최근 주요 취약점을 찾는다. 대상은 메인(오늘) 화면과 같다.
-import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, vendorOf, scoreText, renderHeader, showError, openDetail } from './common.js';
+import { effectiveWatchTypes, $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, vendorOf, scoreText, renderHeader, showError, openDetail } from './common.js';
 
 const DAY = 864e5;
 const GROUP_LIMIT = 8;
@@ -29,7 +29,7 @@ init().catch(showError);
 async function init() {
   let featured, kisa;
   [meta, featured, kisa] = await Promise.all([loadJson('meta.json'), loadJson('featured.json'), loadJson('kisa.json')]);
-  watchTypes = meta.config.watchTypes;
+  watchTypes = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
   windowDays = meta.config.featuredWindowDays;
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   today = kstDay();

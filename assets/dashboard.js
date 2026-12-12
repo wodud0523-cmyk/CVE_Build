@@ -15,6 +15,7 @@ import {
   productOf as product,
   scoreText as score,
 } from './common.js';
+import { mountAccount, effectiveWatchTypes, seenButton } from './account.js';
 import { layoutRadar, countTable, WIDE, COMPACT } from './radar.js';
 
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -38,7 +39,7 @@ const [meta, feature, kisa] = await Promise.all(['meta.json', 'featured.json', '
 });
 const archive = { ...meta, feature, notices: kisa.notices.filter((n) => !n.pinned) };
 const first = meta.days.at(-1)?.date || today;
-const watch = meta.config.watchTypes;
+const watch = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
 const byID = new Map(feature.map((r) => [r.id, r]));
 const daily = new Map();
 const fromDate = () => dayOffset(today, 1 - Number($('#range').value));
@@ -46,6 +47,7 @@ const selectedDays = () => meta.days.filter((d) => d.date >= fromDate() && d.dat
 const localUpdate = fmtDateTime(meta.updatedAt);
 const updateStamp = kstDay(meta.updatedAt).replaceAll('-', '.') + ' ' + localUpdate.slice(-5) + ' KST';
 const saved = new Map();
+mountAccount($('main .top .action'), 'btn'); // 로그인 버튼
 
 // 처음에는 메인 요약만 불러온다. 날짜별 전체 CVE는 목록을 열 때 가져온다.
 async function loadDays() {
@@ -586,7 +588,7 @@ function detail(id) {
 
   modal(
     id,
-    `<h2>${safe(title(r))}</h2><div class="flex">${badge(r.tier)} <b>CVSS ${score(r)}</b></div><div class="facts"><span>공개일</span><b>${pub(r)}</b><span>제품</span><b>${safe(product(r) || '정보 없음')}</b><span>공격 유형</span><b>${r.ty.map((k) => kinds[k]).join(', ') || '미분류'}</b><span>출처</span><b>${src(r).join(' · ') || 'CVE'}</b>${r.tier === 1 ? '<span>긴급 사유</span><b>실제 악용 확인</b>' : ''}</div><p>${safe(bodyText(r) || '상세 설명이 없습니다.')}</p><div class="action"><a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">CVE 원문 ↗</a><button class="btn" data-save="${id}">${icon('mark')}${saved.has(id) ? '저장 취소' : '저장'}</button><button class="btn primary" data-act="close">확인</button></div>`,
+    `<h2>${safe(title(r))}</h2><div class="flex">${badge(r.tier)} <b>CVSS ${score(r)}</b></div><div class="facts"><span>공개일</span><b>${pub(r)}</b><span>제품</span><b>${safe(product(r) || '정보 없음')}</b><span>공격 유형</span><b>${r.ty.map((k) => kinds[k]).join(', ') || '미분류'}</b><span>출처</span><b>${src(r).join(' · ') || 'CVE'}</b>${r.tier === 1 ? '<span>긴급 사유</span><b>실제 악용 확인</b>' : ''}</div><p>${safe(bodyText(r) || '상세 설명이 없습니다.')}</p><div class="action"><a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">CVE 원문 ↗</a><button class="btn" data-save="${id}">${icon('mark')}${saved.has(id) ? '저장 취소' : '저장'}</button>${seenButton(id)}<button class="btn primary" data-act="close">확인</button></div>`,
   );
 }
 
@@ -653,6 +655,7 @@ function showReport(date) {
  }
  <div class="bfoot">주요 취약점은 이날 KISA 또는 CISA가 다룬 항목이며, 전체 CVE는 이날 공개된 건수입니다.<br>등급 기준　긴급 · 실제 악용 확인　 높음 · CVSS 9.0 이상 또는 7.0 이상이면서 공격코드 공개　 주의 · CVSS 7.0 이상 또는 4.0 이상이면서 공격코드 공개　 보통 · 그 외 평가 항목<br>자료 갱신　${safe(updateStamp)}</div>
  </article><footer>취약점 상황판 · 일일 보고서</footer>`;
+  mountAccount($('#brief .bbar .action'), 'btn'); // 로그인 버튼
   $('.bdate input').onchange = (e) => {
     const v = e.target.value;
     if (v >= first && v <= today) location.href = reportLink(v);

@@ -1,6 +1,9 @@
 // 모든 페이지가 함께 쓰는 것: 데이터 불러오기, 표기 규칙, 머리글, 상세 창.
 
 import { cached, getKey, setKey, translateRecord } from './translate.js';
+import { mountAccount, effectiveWatchTypes, seenButton } from './account.js';
+
+export { effectiveWatchTypes };
 
 export const TIER = {
   1: { label: '긴급', hint: '실제 악용 확인' },
@@ -119,6 +122,7 @@ export function renderHeader(active, meta, listState) {
   };
   paintTheme();
   themeBtn.onclick = () => window.cveTheme?.toggle();
+  mountAccount($('.tools', el), 'acct-classic'); // 로그인 버튼
   document.removeEventListener('themechange', renderHeader.repaint);
   document.addEventListener('themechange', (renderHeader.repaint = paintTheme));
   // 목록 필터는 화면을 연 뒤에도 바뀌므로 클릭할 때 주소를 읽는다.
@@ -275,7 +279,7 @@ function renderDetail() {
     <h3>자세히 보기</h3>
     <ul><li><a href="https://www.cve.org/CVERecord?id=${r.id}" target="_blank" rel="noopener">cve.org 원문</a></li>
     <li><a href="https://nvd.nist.gov/vuln/detail/${r.id}" target="_blank" rel="noopener">NVD 상세</a></li>${refs}</ul>
-    <footer><button class="btn" data-copy="${esc(share)}">이 취약점 링크 복사</button>${getKey() ? '<button class="linkish" data-tr="forget">저장된 번역 키 지우기</button>' : ''}</footer>`;
+    <footer><button class="btn" data-copy="${esc(share)}">이 취약점 링크 복사</button>${seenButton(r.id)}${getKey() ? '<button class="linkish" data-tr="forget">저장된 번역 키 지우기</button>' : ''}</footer>`;
   // 번역 버튼을 눌러 창을 다시 그린 경우, 사라진 버튼 대신 번역 버튼에 초점을 돌려준다.
   if (hadFocus) ($('.with-btn [data-tr]:not([disabled])', drawer) || $('[data-close]', drawer)).focus();
 }

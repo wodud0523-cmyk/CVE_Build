@@ -1,5 +1,5 @@
 // 목록 화면: 관심 유형 / 전체 보기 / 미평가. 조건은 모두 주소(URL)에 담겨서 링크로 공유할 수 있다.
-import { $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, productOf, isWatch, scoreText, badges, typeTags, renderHeader, showError, openDetail } from './common.js';
+import { effectiveWatchTypes, $, TIER, TYPE, esc, loadJson, kstDay, dayOffset, fmtDay, titleOf, productOf, isWatch, scoreText, badges, typeTags, renderHeader, showError, openDetail } from './common.js';
 
 const VIEWS = {
   watch: { nav: '관심 유형', title: '관심 유형', lead: '관심 유형(권한 탈취 · 데이터 침해 · 원격 코드 실행 · 인증 우회)에 해당하는 취약점입니다.', days: 7, tier: [1, 2], watch: true },
@@ -34,7 +34,7 @@ async function init() {
   let kisa;
   [meta, kisa] = await Promise.all([loadJson('meta.json'), loadJson('kisa.json')]);
   renderHeader('전체 목록', meta, state);
-  watchTypes = meta.config.watchTypes;
+  watchTypes = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   document.title = `${view.title} · 취약점 상황판`;
   $('#title').textContent = view.title;
