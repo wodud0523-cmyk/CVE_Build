@@ -20,8 +20,10 @@ async function init() {
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   const from = dayOffset(kstDay(), -(meta.config.featuredWindowDays - 1));
   // 상황판 대상: 최근 N일 안에 KISA·CISA가 다룬 것. 점수 없는 미평가는 별도 화면에서 본다.
+  // 관리 페이지에서 숨긴 것은 뺀다.
+  const hidden = new Set(meta.config.hidden);
   items = featured
-    .filter((r) => r.fa >= from && r.tier <= 4)
+    .filter((r) => r.fa >= from && r.tier <= 4 && !hidden.has(r.id))
     .sort((a, b) => a.tier - b.tier || isNew(b) - isNew(a) || isWatch(b, watchTypes) - isWatch(a, watchTypes) || (b.s ?? 0) - (a.s ?? 0) || a.id.localeCompare(b.id));
   byId = new Map(featured.map((r) => [r.id, r]));
 
@@ -91,15 +93,12 @@ function onClick(e) {
     target.focus({ preventScroll: true });
     return;
   }
-  // 좁은 화면에서는 공격 방식 칸이 목록 아래에 있다. 거기서 고르면 바뀐 목록이 보이게 목록 위로 올려 준다.
-  const under = act.closest('#watch') && $('#feed').getBoundingClientRect().bottom <= act.getBoundingClientRect().top;
   if (name === 'watch') state.watchOnly = !state.watchOnly;
   if (name === 'all') (state.watchOnly = false), (state.type = null);
   if (name === 'type') state.type = state.type === type ? null : type;
   if (name === 'more') state.expanded.add(Number(tier));
   if (name === 'table') state.table = !state.table;
   refresh();
-  if (under) scrollTo($('#feed'));
 }
 
 // ---------- 위협 수준 띠 · 등급별 건수 ----------

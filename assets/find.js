@@ -38,7 +38,8 @@ async function init() {
   notices = new Map(kisa.notices.map((n) => [n.id, n]));
   today = kstDay();
   const from = dayOffset(today, -(windowDays - 1));
-  items = featured.filter((r) => r.fa >= from && r.tier <= 4).sort((a, b) => a.tier - b.tier || (b.s ?? 0) - (a.s ?? 0) || a.id.localeCompare(b.id));
+  const hidden = new Set(meta.config.hidden); // 관리 페이지에서 숨긴 것은 뺀다.
+  items = featured.filter((r) => r.fa >= from && r.tier <= 4 && !hidden.has(r.id)).sort((a, b) => a.tier - b.tier || (b.s ?? 0) - (a.s ?? 0) || a.id.localeCompare(b.id));
   byId = new Map(featured.map((r) => [r.id, r]));
   for (const r of items) index(r);
   if (!TYPE[state.type]) state.type = '';

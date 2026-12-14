@@ -50,10 +50,12 @@ function cleanPrefs(raw) {
   // setup: 관심 유형을 고르는 첫 안내를 이미 마쳤는지(골랐거나, 팀 공통 설정을 그대로 쓰기로 했거나)
   return { watchTypes: types?.length ? TYPE_KEYS.filter((t) => types.includes(t)) : null, seen, setup: Boolean(raw?.setup) };
 }
+// 관리 페이지 주소. 관리자로 지정된 계정에만 값이 있다(loadAdmin).
+const cleanAdmin = (url) => (typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null);
 function readCache() {
   try {
     const raw = JSON.parse(store.get(CACHE) || 'null');
-    if (raw?.user?.uid) return { user: { uid: String(raw.user.uid), name: String(raw.user.name || ''), email: String(raw.user.email || '') }, prefs: cleanPrefs(raw.prefs) };
+    if (raw?.user?.uid) return { user: { uid: String(raw.user.uid), name: String(raw.user.name || ''), email: String(raw.user.email || '') }, prefs: cleanPrefs(raw.prefs), admin: cleanAdmin(raw.admin) };
   } catch {}
   return { user: null, prefs: cleanPrefs(null) };
 }
@@ -87,6 +89,13 @@ export function seenButton(id, className = 'btn') {
   if (!state.user || !CVE.test(id)) return '';
   const on = isSeen(id);
   return `<button type="button" class="${className} acct-seen${on ? ' on' : ''}" data-seen="${id}" aria-pressed="${on}">${on ? '✓ 확인함' : '확인함으로 표시'}</button>`;
+}
+
+// 상세 창에 넣는 '검사기 제작' 버튼. 로그인하지 않았으면 넣지 않는다.
+// 누르면 prompt(그 취약점의 검사기를 만들어 달라는 요청문. 화면 쪽이 만든다)를 창에 띄워 복사하게 한다.
+export function checkerButton(id, prompt, className = 'btn') {
+  if (!state.user || !CVE.test(id)) return '';
+  return `<button type="button" class="${className} acct-checker" data-checker="${esc(prompt)}">검사기 제작</button>`;
 }
 
 // ---- Firebase ----
@@ -130,9 +139,10 @@ async function onUser(user) {
     return;
   }
   const same = state.user?.uid === user.uid;
-  state = { user: { uid: user.uid, name: user.displayName || (user.email || '').split('@')[0] || '회원', email: user.email || '' }, prefs: same ? state.prefs : cleanPrefs(null) };
+  state = { user: { uid: user.uid, name: user.displayName || (user.email || '').split('@')[0] || '회원', email: user.email || '' }, prefs: same ? state.prefs : cleanPrefs(null), admin: same ? state.admin : null };
   saveCache();
   changed({ reload: false }); // 설정을 받아 온 뒤에 한 번만 판단한다
+  loadAdmin(user);
   try {
     const snap = await fb.fs.getDoc(prefsDoc());
     if (state.user?.uid !== user.uid) return; // 받아 오는 사이에 로그아웃했거나 다른 계정으로 바뀜
@@ -144,6 +154,41 @@ async function onUser(user) {
     toast(denied(err) ? RULES_MISSING : '회원 설정을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.');
   }
   changed();
+}
+
+// 관리자 확인: Firestore의 admins/{이메일} 문서가 있으면 그 안의 관리 페이지 주소(url)를 받아 '관리' 메뉴를 보여 준다.
+// 규칙(firestore.rules)이 확인된 이메일의 본인 문서만 읽게 하므로, 관리자 목록과 주소는 공개 코드에 들어가지 않는다.
+async function loadAdmin(user) {
+  let url = null;
+  try {
+    const snap = await fb.fs.getDoc(fb.fs.doc(fb.db, 'admins', user.email.toLowerCase()));
+    if (snap.exists()) url = cleanAdmin(snap.data().url);
+  } catch (err) {
+    if (!denied(err)) return; // 네트워크 문제 등: 전에 확인한 결과를 그대로 둔다
+  }
+  if (state.user?.uid !== user.uid || state.admin === url) return;
+  state.admin = url;
+  saveCache();
+  paintButtons();
+}
+
+// '관리'를 눌렀을 때: 회원 로그인 증명(Firebase ID 토큰)을 관리 페이지의 /sso로 보낸다. 관리 페이지가 관리자인지 확인하고 바로 들여보낸다.
+// 증명을 받지 못하면(네트워크 문제 등) 그냥 관리 페이지로 간다. 거기서 관리용 아이디·비밀번호로 로그인하면 된다.
+async function openAdmin(e) {
+  e.preventDefault();
+  const url = state.admin;
+  if (!url) return;
+  try {
+    const { a } = await loadSdk();
+    await a.authStateReady();
+    const token = await a.currentUser.getIdToken();
+    const form = Object.assign(document.createElement('form'), { method: 'post', action: new URL('/sso', url).href, hidden: true });
+    form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'token', value: token }));
+    document.body.append(form);
+    form.submit();
+  } catch {
+    location.href = url;
+  }
 }
 
 // 첫 로그인 안내: 관심 유형을 아직 고른 적이 없는 회원에게 한 번 고르게 한다.
@@ -201,6 +246,7 @@ function toggleSeen(id) {
 
 // ---- 화면 반영 ----
 const buttons = new Set(); // 머리글에 달아 둔 로그인 버튼들
+const adminLinks = new Set(); // 화면이 맡긴 '관리' 링크들(mountAdmin)
 function paintButtons() {
   for (const btn of buttons) {
     if (!btn.isConnected) {
@@ -213,6 +259,15 @@ function paintButtons() {
     btn.innerHTML = u
       ? `<span class="acct-av" aria-hidden="true">${esc([...u.name][0] || '회')}</span><span class="acct-name">${esc(u.name)}</span>${hideSeen() ? '<i class="acct-dot" title="확인한 취약점 숨김 중"></i>' : ''}`
       : '<span>로그인</span>';
+  }
+  const admin = (state.user && state.admin) || '';
+  for (const link of adminLinks) {
+    if (!link.isConnected) {
+      adminLinks.delete(link);
+      continue;
+    }
+    link.style.display = admin ? '' : 'none'; // hidden 속성은 화면마다 있는 display 규칙에 밀려서 쓰지 않는다
+    link.href = admin || '#';
   }
 }
 // 목록의 항목(data-id가 CVE 번호인 것)에 '확인함' 표시를 붙인다. 화면이 다시 그려져도 따라간다.
@@ -246,7 +301,8 @@ const hideSeen = () => store.get(HIDE) === '1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // 머리글에 로그인 버튼을 단다. className: 그 화면의 버튼 모양에 맞추는 이름.
-export function mountAccount(container, className = '') {
+// withAdmin: 그 앞에 '관리' 버튼도 둔다('관리'를 둘 메뉴가 따로 없는 화면에서 쓴다).
+export function mountAccount(container, className = '', withAdmin = false) {
   if (!container) return;
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -257,12 +313,45 @@ export function mountAccount(container, className = '') {
   });
   container.append(btn);
   buttons.add(btn);
+  if (withAdmin) {
+    const link = Object.assign(document.createElement('a'), { className: `acct-btn acct-admin ${className}`.trim(), textContent: '관리' });
+    btn.before(link);
+    mountAdmin(link);
+  } else paintButtons();
+}
+
+// 화면이 만든 <a>를 '관리' 링크로 쓴다. 관리자에게만 보이고, 누르면 관리 페이지로 간다(openAdmin).
+export function mountAdmin(link) {
+  if (!link) return;
+  link.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openAdmin(e);
+  });
+  adminLinks.add(link);
   paintButtons();
 }
 
 // ---- 로그인 창 ----
 let dialog;
-let mode = 'login'; // login | signup | menu | setup(첫 로그인 때 관심 유형 고르기)
+let mode = 'login'; // login | signup | menu | setup(첫 로그인 때 관심 유형 고르기) | checker(검사기 제작 요청문)
+let checkerText = ''; // checker 창: 화면 쪽이 만든 요청문(취약점과 검사기 조건)
+let checkerTargets = [{ os: '', ver: '' }]; // checker 창에 적은 검사 대상. 창을 닫았다 열어도(다른 취약점이어도) 남는다
+const OS_NAMES = ['Windows', 'Windows Server', 'Ubuntu', 'Debian', 'RHEL', 'Rocky Linux', 'CentOS', 'Amazon Linux', 'macOS'];
+// 요청문 전체: 화면 쪽이 준 글 뒤에 검사 대상을 붙인다. 적은 것이 없으면 AI가 먼저 묻게 한다.
+function checkerPrompt() {
+  const list = checkerTargets.map((t) => `${t.os} ${t.ver}`.trim()).filter(Boolean);
+  const tail = list.length
+    ? `[검사 대상]\n${list.map((x) => `- ${x}`).join('\n')}\n\n위 운영체제${list.length > 1 ? '마다 각각' : '에서'} 바로 실행할 수 있는 검사기를 만들어 줘.`
+    : '만들기 전에 검사할 시스템의 운영체제와 실행 환경(예: Windows PowerShell, Linux bash, Python)을 먼저 물어봐 줘.';
+  return `${checkerText}\n\n${tail}`;
+}
+const readTargets = () => [...dialog.querySelectorAll('.acct-target')].map((row) => ({ os: row.querySelector('[name="os"]').value.trim(), ver: row.querySelector('[name="ver"]').value.trim() }));
+// 칸에 적는 동안에는 창을 다시 그리지 않고(적던 자리를 잃지 않게) 요청문만 고친다.
+function onDialogInput() {
+  if (mode !== 'checker') return;
+  checkerTargets = readTargets();
+  dialog.querySelector('.acct-prompt').value = checkerPrompt();
+}
 let busy = false;
 let notice = null; // { kind: 'error' | 'ok', text }
 // 카카오톡·네이버 앱 등의 '앱 안 브라우저'에서는 Google이 로그인을 막는다. 미리 알려 준다.
@@ -277,12 +366,16 @@ function openDialog(next) {
     document.body.append(dialog);
     dialog.addEventListener('click', onDialogClick);
     dialog.addEventListener('submit', onSubmit);
+    dialog.addEventListener('input', onDialogInput);
     dialog.addEventListener('cancel', (e) => {
       e.preventDefault(); // Esc: 직접 닫아서 뒤로 가기 기록도 함께 정리한다
       closeDialog();
     });
+    // 상세 창 위에 뜬 경우(검사기 제작), Esc가 화면 쪽으로 넘어가 아래의 상세 창까지 닫지 않게 한다.
+    dialog.addEventListener('keydown', (e) => e.key === 'Escape' && e.stopPropagation());
   }
   mode = next;
+  dialog.classList.toggle('acct-wide', mode === 'checker');
   notice = null;
   busy = false;
   draftTypes = null;
@@ -322,6 +415,25 @@ function paintDialog() {
       </form>`;
     return;
   }
+  if (mode === 'checker' && state.user) {
+    dialog.innerHTML = `${close}<h2 id="acct-title">검사기 제작</h2>
+      <p class="acct-hint">아래 요청문을 복사해 쓰시는 AI(Claude · ChatGPT · Gemini 등)에 붙여 넣으면, 이 취약점에 해당하는지 확인하는 검사기를 만들어 줍니다.</p>
+      <div class="acct-set">
+        <div class="acct-targets-head"><h3>검사할 시스템</h3><button type="button" class="acct-plain acct-add" data-acct="os-add" aria-label="운영체제 추가" title="운영체제 추가">+</button></div>
+        <p class="acct-hint">운영체제 종류와 버전을 적으면 요청문에 들어갑니다. <b>+</b>를 눌러 여러 개를 넣을 수 있습니다. 비워 두면 AI가 먼저 물어봅니다.</p>
+        <div class="acct-targets">${checkerTargets
+          .map(
+            (t, i) =>
+              `<div class="acct-target"><input type="text" name="os" list="acct-os" value="${esc(t.os)}" placeholder="OS 종류 (예: Windows Server)" aria-label="OS 종류 ${i + 1}" autocomplete="off"><input type="text" name="ver" value="${esc(t.ver)}" placeholder="버전 (예: 2019)" aria-label="버전 ${i + 1}" autocomplete="off">${checkerTargets.length > 1 ? `<button type="button" class="acct-plain acct-del" data-acct="os-del" data-i="${i}" aria-label="${i + 1}번째 운영체제 빼기" title="빼기">✕</button>` : ''}</div>`,
+          )
+          .join('')}</div>
+        <datalist id="acct-os">${OS_NAMES.map((name) => `<option value="${name}">`).join('')}</datalist>
+      </div>
+      <textarea class="acct-prompt" readonly aria-label="검사기 제작 요청문">${esc(checkerPrompt())}</textarea>
+      ${msg}
+      <div class="acct-row end"><button type="button" class="acct-primary" data-acct="copy-prompt">요청문 복사</button></div>`;
+    return;
+  }
   if (mode === 'menu' && state.user) {
     const mine = draftTypes || effective();
     const custom = Boolean(state.prefs.watchTypes);
@@ -341,7 +453,7 @@ function paintDialog() {
         <label class="acct-switch"><input type="checkbox" data-acct="hide"${hideSeen() ? ' checked' : ''}>확인한 취약점은 목록에서 숨기기 <small>(이 기기에만 적용)</small></label>
       </div>
       ${msg}
-      <div class="acct-row end"><button type="button" class="acct-plain" data-acct="signout"${dis}>로그아웃</button></div>`;
+      <div class="acct-row end">${state.admin ? `<a class="acct-plain" data-acct="admin" href="${esc(state.admin)}">관리 페이지</a>` : ''}<button type="button" class="acct-plain" data-acct="signout"${dis}>로그아웃</button></div>`;
     return;
   }
   const signup = mode === 'signup';
@@ -507,9 +619,29 @@ function onDialogClick(e) {
     markSeen();
     return;
   }
-  const act = e.target.closest('button[data-acct]')?.dataset.acct;
+  if (e.target.closest('a[data-acct="admin"]')) return openAdmin(e);
+  const pressed = e.target.closest('button[data-acct]');
+  const act = pressed?.dataset.acct;
   if (!act) return;
   if (act === 'close') return closeDialog();
+  if (act === 'os-add' || act === 'os-del') {
+    checkerTargets = readTargets();
+    if (act === 'os-add') checkerTargets.push({ os: '', ver: '' });
+    else checkerTargets.splice(Number(pressed.dataset.i), 1);
+    notice = null;
+    paintDialog();
+    dialog.querySelector(act === 'os-add' ? '.acct-target:last-child [name="os"]' : '[data-acct="os-add"]').focus();
+    return;
+  }
+  if (act === 'copy-prompt') {
+    return Promise.resolve()
+      .then(() => navigator.clipboard.writeText(checkerPrompt()))
+      .then(
+        () => (notice = { kind: 'ok', text: '복사했습니다. 쓰시는 AI에 붙여 넣어 주세요.' }),
+        () => (notice = { kind: 'error', text: '복사하지 못했습니다. 요청문을 직접 선택해 복사해 주세요.' }),
+      )
+      .then(paintDialog);
+  }
   if (act === 'to-signup' || act === 'to-login') {
     const email = dialog.querySelector('input[name="email"]')?.value || '';
     mode = act === 'to-signup' ? 'signup' : 'login';
@@ -581,10 +713,16 @@ css.rel = 'stylesheet';
 css.href = new URL('./account.css', import.meta.url).href;
 document.head.append(css);
 
-// '확인함' 버튼은 어느 화면의 상세 창에 있든 여기서 처리한다. 화면 쪽 처리보다 먼저 받아서 넘기지 않는다.
+// '확인함'·'검사기 제작' 버튼은 어느 화면의 상세 창에 있든 여기서 처리한다. 화면 쪽 처리보다 먼저 받아서 넘기지 않는다.
 document.addEventListener(
   'click',
   (e) => {
+    const checker = e.target.closest?.('[data-checker]');
+    if (checker) {
+      e.stopPropagation();
+      checkerText = checker.dataset.checker;
+      return openDialog('checker');
+    }
     const btn = e.target.closest?.('[data-seen]');
     if (!btn || !CVE.test(btn.dataset.seen)) return;
     e.stopPropagation();

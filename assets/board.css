@@ -105,7 +105,7 @@ button.stat:hover { background: var(--muted); }
 /* 한 줄로 쌓기: 등급별 건수 → 긴급 → 높음 → 주의 → 레이더·공격 방식 → KISA 공지 */
 @media (max-width: 1080px) {
   .cols { display: flex; flex-direction: column; align-items: stretch; gap: 20px; } .cols.long .rc { position: static; }
-  #feed { order: 1; } #high { order: 2; } #rest { order: 3; } .rc { order: 4; }
+  /* 한 줄로 쌓는 순서는 board.html에 적힌 그대로다: 레이더·공격 방식 → 긴급 → 높음 → 주의·보통 */
   #threat .in { grid-template-columns: auto auto minmax(0, 1fr); } #threat .why { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {

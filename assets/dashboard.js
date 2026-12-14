@@ -14,8 +14,9 @@ import {
   descOf as bodyText,
   productOf as product,
   scoreText as score,
+  checkerFor,
 } from './common.js';
-import { mountAccount, effectiveWatchTypes, seenButton } from './account.js';
+import { mountAccount, mountAdmin, effectiveWatchTypes, seenButton } from './account.js';
 import { layoutRadar, countTable, WIDE, COMPACT } from './radar.js';
 
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -37,7 +38,8 @@ const [meta, feature, kisa] = await Promise.all(['meta.json', 'featured.json', '
   $('#loading').innerHTML = '데이터를 불러올 수 없습니다. <a href="' + fallback + '">기존 디자인으로 돌아가기</a>';
   throw err;
 });
-const archive = { ...meta, feature, notices: kisa.notices.filter((n) => !n.pinned) };
+const hidden = new Set(meta.config.hidden); // 관리 페이지에서 숨긴 것은 첫 화면과 리포트에서 뺀다.
+const archive = { ...meta, feature: feature.filter((r) => !hidden.has(r.id)), notices: kisa.notices.filter((n) => !n.pinned) };
 const first = meta.days.at(-1)?.date || today;
 const KIND_COLORS = ['#477cff', '#996aef', '#19b8ac', '#ff9852', '#5983a8', '#e0567a', '#c9a227', '#3fa7d6', '#7bb662', '#a8745a']; // 옆 메뉴의 관심 유형 점 색
 const watch = effectiveWatchTypes(meta.config.watchTypes); // 로그인한 사람이 고른 관심 유형이 있으면 그것을 쓴다
@@ -49,6 +51,7 @@ const localUpdate = fmtDateTime(meta.updatedAt);
 const updateStamp = kstDay(meta.updatedAt).replaceAll('-', '.') + ' ' + localUpdate.slice(-5) + ' KST';
 const saved = new Map();
 mountAccount($('main .top .action'), 'btn'); // 로그인 버튼
+mountAdmin($('.side .admin')); // 관리자에게만 보이는 '관리' 메뉴(왼쪽 메뉴의 KISA 보안공지 아래)
 
 // 처음에는 메인 요약만 불러온다. 날짜별 전체 CVE는 목록을 열 때 가져온다.
 async function loadDays() {
@@ -105,6 +108,7 @@ const paths = {
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
   bell: 'M3 17h18c-2-2-2-4-2-8a7 7 0 0 0-14 0c0 4 0 6-2 8M10 21q2 2 4 0',
   mark: 'M5 4q0-1 1-1h12q1 0 1 1v17l-7-4-7 4Z',
+  shield: 'M12 3 5 6v5q0 6.5 7 10 7-3.5 7-10V6ZM9 12l2 2 4-4',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2M12 17h.01',
   database: 'M3 6a9 3.5 0 0 0 18 0 9 3.5 0 0 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0',
   menu: 'M3 6h18M3 12h18M3 18h18',
@@ -591,7 +595,7 @@ function detail(id) {
 
   modal(
     id,
-    `<h2>${safe(title(r))}</h2><div class="flex">${badge(r.tier)} <b>CVSS ${score(r)}</b></div><div class="facts"><span>공개일</span><b>${pub(r)}</b><span>제품</span><b>${safe(product(r) || '정보 없음')}</b><span>공격 유형</span><b>${r.ty.map((k) => kinds[k]).join(', ') || '미분류'}</b><span>출처</span><b>${src(r).join(' · ') || 'CVE'}</b>${r.tier === 1 ? '<span>긴급 사유</span><b>실제 악용 확인</b>' : ''}</div><p>${safe(bodyText(r) || '상세 설명이 없습니다.')}</p><div class="action"><a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">CVE 원문 ↗</a><button class="btn" data-save="${id}">${icon('mark')}${saved.has(id) ? '저장 취소' : '저장'}</button>${seenButton(id)}<button class="btn primary" data-act="close">확인</button></div>`,
+    `<h2>${safe(title(r))}</h2><div class="flex">${badge(r.tier)} <b>CVSS ${score(r)}</b>${checkerFor(r)}</div><div class="facts"><span>공개일</span><b>${pub(r)}</b><span>제품</span><b>${safe(product(r) || '정보 없음')}</b><span>공격 유형</span><b>${r.ty.map((k) => kinds[k]).join(', ') || '미분류'}</b><span>출처</span><b>${src(r).join(' · ') || 'CVE'}</b>${r.tier === 1 ? '<span>긴급 사유</span><b>실제 악용 확인</b>' : ''}</div><p>${safe(bodyText(r) || '상세 설명이 없습니다.')}</p><div class="action"><a href="https://www.cve.org/CVERecord?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">CVE 원문 ↗</a><button class="btn" data-save="${id}">${icon('mark')}${saved.has(id) ? '저장 취소' : '저장'}</button>${seenButton(id)}<button class="btn primary" data-act="close">확인</button></div>`,
   );
 }
 
@@ -658,7 +662,7 @@ function showReport(date) {
  }
  <div class="bfoot">주요 취약점은 이날 KISA 또는 CISA가 다룬 항목이며, 전체 CVE는 이날 공개된 건수입니다.<br>등급 기준　긴급 · 실제 악용 확인　 높음 · CVSS 9.0 이상 또는 7.0 이상이면서 공격코드 공개　 주의 · CVSS 7.0 이상 또는 4.0 이상이면서 공격코드 공개　 보통 · 그 외 평가 항목<br>자료 갱신　${safe(updateStamp)}</div>
  </article><footer>취약점 상황판 · 일일 보고서</footer>`;
-  mountAccount($('#brief .bbar .action'), 'btn'); // 로그인 버튼
+  mountAccount($('#brief .bbar .action'), 'btn', true); // 로그인 버튼. 이 화면에는 왼쪽 메뉴가 없어 '관리'도 여기 둔다.
   $('.bdate input').onchange = (e) => {
     const v = e.target.value;
     if (v >= first && v <= today) location.href = reportLink(v);
