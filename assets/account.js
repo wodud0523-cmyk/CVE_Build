@@ -372,7 +372,8 @@ function openDialog(next) {
       closeDialog();
     });
     // 상세 창 위에 뜬 경우(검사기 제작), Esc가 화면 쪽으로 넘어가 아래의 상세 창까지 닫지 않게 한다.
-    dialog.addEventListener('keydown', (e) => e.key === 'Escape' && e.stopPropagation());
+    // 창 안의 버튼을 누른 뒤 다시 그려지면 초점이 창 밖(body)에 놓이기도 하므로, 창이 아니라 맨 앞(window)에서 막는다.
+    window.addEventListener('keydown', (e) => e.key === 'Escape' && dialog.open && e.stopPropagation(), true);
   }
   mode = next;
   dialog.classList.toggle('acct-wide', mode === 'checker');
@@ -380,6 +381,8 @@ function openDialog(next) {
   busy = false;
   draftTypes = null;
   paintDialog();
+  // 상세 창이 열려 있으면 화면 쪽이 뒤의 것들을 모두 비활성화해 둔다. 이 창이 그 전에 만들어져 있었다면 함께 묶여 눌리지 않으므로 풀어 준다.
+  dialog.inert = false;
   if (!dialog.open) {
     dialog.showModal();
     history.pushState({ ...history.state, cveAccount: true }, ''); // 휴대폰의 뒤로 가기로 창만 닫히게 한다
