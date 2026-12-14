@@ -131,7 +131,10 @@ test('로그인 잠금: 같은 곳에서 연달아 다섯 번 틀리면 맞는 �
   const DB = fakeD1();
   const tryLogin = async (password, ip) => {
     const pending = worker.fetch(new Request(`${ORIGIN}/login`, { method: 'POST', body: form(env.ADMIN_USER, password), headers: { origin: ORIGIN, 'cf-connecting-ip': ip } }), { ...env, DB });
-    for (let i = 0; i < 20; i++) {
+    // 틀렸을 때 1초 기다리는 부분을 가짜 시계로 넘긴다. 응답이 나올 때까지 시계를 계속 돌린다.
+    let done = false;
+    pending.then(() => (done = true), () => (done = true));
+    while (!done) {
       await new Promise((r) => setImmediate(r));
       t.mock.timers.tick(1000);
     }
