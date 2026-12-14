@@ -64,6 +64,13 @@ const saveCache = () => store.set(CACHE, state.user ? JSON.stringify(state) : nu
 
 // ---- 화면 쪽에서 쓰는 것 ----
 export const currentUser = () => state.user;
+// 로그인한 회원의 로그인 증명(Firebase ID 토큰). 로그인하지 않았으면 null. 접속 집계가 회원 이름을 확인하는 데 쓴다.
+export async function memberToken() {
+  if (!state.user) return null;
+  const { a } = await loadSdk();
+  await a.authStateReady();
+  return a.currentUser ? a.currentUser.getIdToken() : null;
+}
 export const isSeen = (id) => Boolean(state.user && state.prefs.seen[id]);
 
 // 관심 유형: 로그인한 사람이 따로 골랐으면 그것을, 아니면 팀 공통 설정을 쓴다.
@@ -162,7 +169,8 @@ async function loadAdmin(user) {
   let url = null;
   try {
     const snap = await fb.fs.getDoc(fb.fs.doc(fb.db, 'admins', user.email.toLowerCase()));
-    if (snap.exists()) url = cleanAdmin(snap.data().url);
+    // 사이트가 여러 곳이면 urls에 사이트 주소(예: example.github.io)별로 관리 페이지를 적어 둔다. 없으면 url 하나를 쓴다.
+    if (snap.exists()) url = cleanAdmin(snap.data().urls?.[location.hostname] ?? snap.data().url);
   } catch (err) {
     if (!denied(err)) return; // 네트워크 문제 등: 전에 확인한 결과를 그대로 둔다
   }
@@ -472,7 +480,8 @@ function paintDialog() {
       <button type="submit" class="acct-primary"${dis}>${busy ? '처리 중…' : signup ? '가입하기' : '로그인'}</button>
     </form>
     <p class="acct-links">${signup ? '<button type="button" class="acct-link" data-acct="to-login">이미 회원이신가요? 로그인</button>' : '<button type="button" class="acct-link" data-acct="to-signup">처음이신가요? 회원가입</button><button type="button" class="acct-link" data-acct="reset">비밀번호를 잊었어요</button>'}</p>
-    ${signup ? '<p class="acct-fine">가입하면 이메일 주소와 위 설정이 저장됩니다. 설정을 보관하는 데에만 씁니다.</p>' : ''}`;
+    ${signup ? '<p class="acct-fine">가입하면 이메일 주소와 위 설정이 저장됩니다. 설정을 보관하는 데에만 씁니다.</p>' : ''}
+    ${document.documentElement.dataset.stats ? '<p class="acct-fine">로그인해 있는 동안에는 접속 여부와 보고 있는 화면 이름이 관리자에게 표시됩니다.</p>' : ''}`;
 }
 
 // Firebase 오류를 사람이 읽을 수 있는 말로 바꾼다.
