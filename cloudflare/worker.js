@@ -3,9 +3,9 @@
 //  2) 로그인해야 열리는 관리 페이지를 보여 준다. 메인 화면에서 숨길 취약점을 고르면 저장소의 hidden.json을 고친다.
 //     들어오는 길은 둘: 관리용 아이디·비밀번호(/login), 또는 관리자로 지정된 회원이 사이트의 '관리' 버튼으로(/sso).
 // 필요한 시크릿: GITHUB_TOKEN(이 저장소의 Actions·Contents 쓰기 권한), ADMIN_USER, ADMIN_PASSWORD
-const REPO = 'wodud0523-cmyk/CVE_Build';
+const REPO = 'wodud0523-cmyk/CVE_Build_Guide';
 const BRANCH = 'main';
-const SITE = 'https://wodud0523-cmyk.github.io/CVE_Build';
+const SITE = 'https://wodud0523-cmyk.github.io/CVE_Build_Guide';
 const FILE = 'hidden.json';
 const FIREBASE_PROJECT = 'cve-board'; // 사이트의 회원 로그인(assets/firebase-config.js의 projectId)
 const SESSION_HOURS = 8;

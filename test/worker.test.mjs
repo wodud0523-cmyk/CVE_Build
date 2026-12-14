@@ -107,7 +107,7 @@ test('숨김 목록: 읽고, 정리해서 저장하고, 그사이 바뀌었으�
   });
   const read = await call('/api/hidden', { headers: { cookie } });
   assert.deepEqual(await read.json(), { hidden: ['CVE-2026-1111'], sha: 'sha-1' });
-  assert.equal(calls[0].url, 'https://api.github.com/repos/wodud0523-cmyk/CVE_Build/contents/hidden.json?ref=main');
+  assert.equal(calls[0].url, 'https://api.github.com/repos/wodud0523-cmyk/CVE_Build_Guide/contents/hidden.json?ref=main');
   assert.equal(calls[0].headers.Authorization, 'Bearer test-token');
 
   const save = (body) => post('/api/hidden', JSON.stringify(body), { cookie });
@@ -128,9 +128,9 @@ test('데이터 전달과 예약 실행', async (t) => {
   const cookie = await signIn();
   const calls = fake(t, (url) => (url.includes('/dispatches') ? [204, null] : [200, { ok: true }]));
   assert.deepEqual(await (await call('/api/data/meta.json', { headers: { cookie } })).json(), { ok: true });
-  assert.match(calls[0].url, /^https:\/\/wodud0523-cmyk\.github\.io\/CVE_Build\/data\/meta\.json\?t=\d+$/);
+  assert.match(calls[0].url, /^https:\/\/wodud0523-cmyk\.github\.io\/CVE_Build_Guide\/data\/meta\.json\?t=\d+$/);
   await worker.scheduled({}, env);
-  assert.equal(calls[1].url, 'https://api.github.com/repos/wodud0523-cmyk/CVE_Build/actions/workflows/update.yml/dispatches');
+  assert.equal(calls[1].url, 'https://api.github.com/repos/wodud0523-cmyk/CVE_Build_Guide/actions/workflows/update.yml/dispatches');
   assert.deepEqual(calls[1].body, { ref: 'main' });
   t.mock.restoreAll();
   fake(t, () => [403, { message: 'no' }]);
